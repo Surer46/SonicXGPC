@@ -30,8 +30,14 @@ func _directions() -> Array:
 		for anim: int in data.animation_indices():
 			for direction: int in data.directions(anim):
 				result.append(data.get_direction(anim, direction))
-	var remake := RemakeSprites.new()
-	remake.load_for(PlayerArt.SONIC_HANDLE, PlayerAnimationData.for_object(PlayerArt.SONIC_HANDLE))
+	var remake := SpriteReplacements.new()
+	remake.load_for(PlayerArt.SONIC_HANDLE, PlayerAnimationData.for_object(PlayerArt.SONIC_HANDLE),
+			SpriteReplacements.SETTING_SPRITES)
+	remake.load_for(PlayerArt.SONIC_HANDLE, PlayerAnimationData.for_object(PlayerArt.SONIC_HANDLE),
+			SpriteReplacements.SETTING_JUMP)
+	remake.load_for(PlayerArt.KNUCKLES_HANDLE,
+			PlayerAnimationData.for_object(PlayerArt.KNUCKLES_HANDLE),
+			SpriteReplacements.SETTING_JUMP)
 	for variants: Array in remake._loaded.values():
 		for item: Dictionary in variants:
 			result.append(item["dir"])
@@ -124,8 +130,8 @@ func test_el_borde_de_la_tabla_de_nieve_sale_de_la_tabla() -> Variant:
 	for pose: int in sonic.edge_poses():
 		for direction: int in data.directions(sonic.body_anim(pose)):
 			dirs.append(data.get_direction(sonic.body_anim(pose), direction))
-	var remake := RemakeSprites.new()
-	remake.load_for(PlayerArt.SONIC_HANDLE, data)
+	var remake := SpriteReplacements.new()
+	remake.load_for(PlayerArt.SONIC_HANDLE, data, SpriteReplacements.SETTING_SPRITES)
 	for variants: Array in remake._loaded.values():
 		for item: Dictionary in variants:
 			dirs.append(item["dir"])

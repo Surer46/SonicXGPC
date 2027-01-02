@@ -1,0 +1,454 @@
+{
+ "sonic": {
+  "0": [
+   {
+    "file": "sonic_1448.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1473.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1408.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1474.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1475.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1418.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1476.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1477.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1414.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1478.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1479.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1417.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   }
+  ],
+  "16": [
+   {
+    "file": "sonic_1480.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1481.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1411.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1482.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1483.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1421.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1484.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1485.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1424.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1487.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1486.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "sonic_1427.png",
+    "hotspot": [
+     29,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   }
+  ]
+ },
+ "knuckles": {
+  "0": [
+   {
+    "file": "knuckles_1542.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1543.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1542.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1544.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1542.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1545.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1542.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1546.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   }
+  ],
+  "16": [
+   {
+    "file": "knuckles_1547.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1548.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1547.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1549.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1547.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1550.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1547.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   },
+   {
+    "file": "knuckles_1551.png",
+    "hotspot": [
+     30,
+     30
+    ],
+    "size": [
+     60,
+     60
+    ]
+   }
+  ]
+ }
+}

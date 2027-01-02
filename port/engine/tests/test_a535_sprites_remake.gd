@@ -95,7 +95,7 @@ static func _make_remake_animator(p: Player) -> PlayerAnimator:
 	var a := PlayerAnimator.new()
 	a.target = p
 	a.classic_rotation = false
-	a._remake_sprites.load_from_settings(a.skin.body_handle)
+	a._sprite_replacements.load_from_settings(a.skin.body_handle)
 	return a
 
 
@@ -134,7 +134,7 @@ static func _edge_gap_to_ground(p: Player, a: PlayerAnimator) -> float:
 func test_sha256_de_las_cuatro_imagenes() -> Variant:
 	var err := ""
 	for file_name: String in EXPECTED_HASHES.keys():
-		var path := RemakeSprites.ASSETS_DIR.path_join(file_name)
+		var path := SpriteReplacements.REMAKE_ASSETS_DIR.path_join(file_name)
 		if not FileAccess.file_exists(path):
 			err += "falta %s; " % path
 			continue
@@ -388,9 +388,9 @@ func test_histeresis_y_conserva_cuadro() -> Variant:
 	p.grounded = true
 	p.board.riding = true
 	p.board.pose = PlayerBoard.POSE_UP
-	var rs := RemakeSprites.new()
+	var rs := SpriteReplacements.new()
 	var base_data := PlayerAnimationData.for_object(PlayerArt.SONIC_HANDLE)
-	rs.load_for(PlayerArt.SONIC_HANDLE, base_data)
+	rs.load_for(PlayerArt.SONIC_HANDLE, base_data, SpriteReplacements.SETTING_SPRITES)
 
 	# Mapa de prueba: pendiente artificial controlada por columnas.
 	var cmap := LevelCollisionMap.create(6, 6)
@@ -469,14 +469,16 @@ func test_super_tails_y_knuckles_no_cambian() -> Variant:
 	var st := _isolate()
 	var err := ""
 	UserSettings.active().sprite_style = UserSettings.SpriteStyle.REMAKE
-	var rs := RemakeSprites.new()
+	var rs := SpriteReplacements.new()
 	for cid: int in [PhysicsConstants.CHARACTER_TAILS, PhysicsConstants.CHARACTER_KNUCKLES]:
 		var sk := PlayerArt.skin_for(cid)
-		rs.load_for(sk.body_handle, PlayerAnimationData.for_object(sk.body_handle))
+		rs.load_for(sk.body_handle, PlayerAnimationData.for_object(sk.body_handle),
+				SpriteReplacements.SETTING_SPRITES)
 		if rs.has_loaded(sk.body_handle):
 			err += "cargó remake para personaje %d; " % cid
 	var super_sk := SuperSkin.for_character(PhysicsConstants.CHARACTER_SONIC)
-	rs.load_for(super_sk.body_handle, PlayerAnimationData.for_object(super_sk.body_handle))
+	rs.load_for(super_sk.body_handle, PlayerAnimationData.for_object(super_sk.body_handle),
+			SpriteReplacements.SETTING_SPRITES)
 	if rs.has_loaded(super_sk.body_handle):
 		err += "cargó remake para Super Sonic; "
 	_restore(st)
@@ -513,9 +515,9 @@ func test_empinada_en_aire_histeresis_conserva_cuadro_y_aterrizar() -> Variant:
 	p.board.riding = true
 	p.board.pose = PlayerBoard.POSE_UP
 	p.grounded = false
-	var rs := RemakeSprites.new()
+	var rs := SpriteReplacements.new()
 	var base_data := PlayerAnimationData.for_object(PlayerArt.SONIC_HANDLE)
-	rs.load_for(PlayerArt.SONIC_HANDLE, base_data)
+	rs.load_for(PlayerArt.SONIC_HANDLE, base_data, SpriteReplacements.SETTING_SPRITES)
 
 	var cases := [
 		[-0x3FF, "suave"],

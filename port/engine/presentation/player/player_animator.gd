@@ -22,10 +22,8 @@ extends Node2D
 
 const C = preload("res://engine/physics_constants.gd")
 
-# --- Estados de animación (docs/INVENTARIO.md) ------------------------------
-# Numerados como PlayerSkin_Sonic: cada uno cita la fila de su tabla en
-# INVENTARIO y el estado Y de Fusion que la elige (eventos a=17 de F9/F10).
-# PlayerSkin.body_anim() los traduce a la animación de cada personaje.
+## Estados de animación (docs/INVENTARIO.md), numerados como PlayerSkin_Sonic.
+## PlayerSkin.body_anim() los traduce al índice de cada personaje.
 const ANIM_IDLE := 0        # fila 0: Y==0 & R==0 & T==0 (espera, bucle @22)
 const ANIM_WALK := 1        # fila 1: Y==1 & N==0
 const ANIM_RUN := 2         # fila 2: N==0 & Int(B)<=7 & Y==2
@@ -124,19 +122,10 @@ const ANGLE_MASK := 0xFF
 ## Sectores de 45° de media vuelta (planeo).
 const GLIDE_HALF_TURN_SECTORS := 4
 
-# --- Parpadeo de invulnerabilidad (Sonic 2, Obj01_Display) -------------------
-## "move.w invulnerable_time(a0),d0 / beq (dibuja) / subq.w #1 / lsr.w #3,d0 /
-## bcc.s Obj01_ChkInvin": con el contador d0 (antes de restar) distinto de 0,
-## se dibuja solo si el bit que sale por el carry (bit 2 de d0) vale 1:
-## 4 ticks visible, 4 oculto. Player.blink_time es ese d0.
-## Pies sobre el suelo (A23) ... -> wait, let's place CORKSCREW constants cleanly after BLINK_SHIFT
+## Parpadeo de invulnerabilidad (Obj01_Display): 4 ticks visible, 4 oculto.
 const BLINK_SHIFT := 3
 
-# --- Sacacorchos detrás de la cinta (A45) -------------------------------------
-## Active 53 (7667.png, 237x127, hotspot (-76, -59)) cubre el tramo desde
-## xs[0] + 164 hasta el extremo derecho de 'Active 54' (F9 #2118 / F10 #2036).
-## Con Level antes que Objects en el árbol, z_index = -1 deja al jugador
-## delante de Middle (-2, Backdrop 34) y detrás de Active 53 (-1 en Objects).
+## Sacacorchos detrás de la cinta (Active 53, A45).
 const CORKSCREW_FRONT_OFFSET_X := 164
 const CORKSCREW_BEHIND_Z := -1
 
@@ -223,7 +212,8 @@ var _board_pose_target: Player = null
 var _board_pose_frame := -1
 var _board_pose_x := 0
 var _board_pose_y := 0
-var _remake_sprites := RemakeSprites.new()
+var _roll_den := 0
+var _sprite_replacements := SpriteReplacements.new()
 
 ## PlayerAnimationData.Direction -> foot_line() (compartida entre animadores).
 static var _foot_lines := {}
@@ -243,7 +233,7 @@ func _init() -> void:
 func _ready() -> void:
 	_apply_animation_from_settings()
 	UserSettings.subscribe(self, _apply_animation_from_settings)
-	_remake_sprites.load_from_settings(skin.body_handle)
+	_sprite_replacements.load_from_settings(skin.body_handle)
 	show_initial_pose()
 	# La escena aún puede orientar al jugador después de añadirlo al nivel
 	# (add_player y luego facing_left): se repite al acabar el montaje.
@@ -270,22 +260,29 @@ func tick() -> void:
 	if changed:
 		set_animation(next)
 	direction = direction_for(p, anim)
-	if _remake_sprites.refresh(p, data, object_handle, skin.body_anim(anim), direction):
+	if _sprite_replacements.refresh(p, data, object_handle, skin.body_anim(anim), direction):
 		_reset_edge_rest()
 	var d := current_direction()
 	if d == null:
 		return
-	# ESTIMADO (B7, sección 2: fórmula del runtime de Fusion SIN CONFIRMAR):
-	# en el tick del cambio no se avanza, así la imagen 0 se dibuja al menos
-	# un tick aunque la velocidad sea 100.
 	var ticks := AnimationSpeed.anim_ticks(p, anim, d.speed)
+	var scaled_roll := anim == ANIM_ROLL and d.frame_count() != AnimationSpeed.PACE_ROLL_CYCLE_IMAGES
 	if changed:
-		frame_hold = 0 if anim == ANIM_RUN else ticks
+		frame_hold = 0 if (anim == ANIM_RUN or scaled_roll) else ticks
 	elif anim == ANIM_RUN:
 		if frame_hold > 0:
 			frame_hold = 0
 			accumulator = 0
 		advance(AnimationSpeed.run_speed(p, d.speed, d.frame_count()))
+	elif scaled_roll:
+		if frame_hold > 0:
+			frame_hold = 0
+			accumulator = 0
+		var ratio := AnimationSpeed.roll_step(p, d.speed, d.frame_count())
+		if _roll_den > 0 and _roll_den != ratio.y:
+			accumulator = accumulator * ratio.y / _roll_den
+		_roll_den = ratio.y
+		advance_ratio(ratio.x, ratio.y)
 	elif ticks > 0:
 		advance_ticks(ticks)
 	else:
@@ -324,7 +321,7 @@ func show_initial_pose() -> void:
 	set_animation(anim_for(p, -1, true))
 	_initial_pose = true
 	direction = direction_for(p, anim)
-	if _remake_sprites.refresh(p, data, object_handle, skin.body_anim(anim), direction):
+	if _sprite_replacements.refresh(p, data, object_handle, skin.body_anim(anim), direction):
 		_reset_edge_rest()
 	var d := current_direction()
 	if d == null:
@@ -401,8 +398,8 @@ func _prepare_draw() -> Player:
 			PlayerArt.keep(handle)
 		PlayerArt.keep(object_handle)
 		data = PlayerAnimationData.for_object(object_handle)
-		if _remake_sprites.enabled:
-			_remake_sprites.load_for(object_handle, data)
+		if _sprite_replacements.enabled:
+			_sprite_replacements.load_for_enabled(object_handle, data)
 	if p == null or data == null:
 		visible = false
 		z_index = 0
@@ -437,7 +434,8 @@ func set_animation(index: int) -> void:
 	frame_hold = 0
 	loops = 0
 	finished = false
-	_remake_sprites.reset_state()
+	_roll_den = 0
+	_sprite_replacements.reset_state()
 	_reset_edge_rest()
 	if not PlayerArt.skin_for(_art_character).rests_on_edge(index):
 		_board_world_slant = NAN
@@ -508,8 +506,8 @@ func _board_pose_for(p: Player, state: int) -> int:
 ## tiene, la 0 tal cual (anim 24: ya dibuja hacia la izquierda), sin voltear.
 ## null si la animación no existe en el objeto.
 func current_direction() -> PlayerAnimationData.Direction:
-	if _remake_sprites.active_dir != null:
-		return _remake_sprites.active_dir
+	if _sprite_replacements.active_dir != null:
+		return _sprite_replacements.active_dir
 	if data == null:
 		return null
 	var index := skin.body_anim(anim)
@@ -530,15 +528,19 @@ func drawn_direction() -> int:
 ## última imagen: repeat 0 vuelve a repeat_frame; repeat N > 0 vuelve a
 ## repeat_frame hasta completar N pasadas y luego se queda en la última.
 func advance(speed: int) -> void:
+	advance_ratio(clampi(speed, 0, SPEED_MAX), FRAME_STEP)
+
+
+func advance_ratio(num: int, den: int) -> void:
 	var d := current_direction()
-	if d == null or finished:
+	if d == null or finished or den <= 0:
 		return
 	var count := d.frame_count()
 	if frame >= count:
 		frame = count - 1
-	accumulator += clampi(speed, 0, SPEED_MAX)
-	while accumulator >= FRAME_STEP:
-		accumulator -= FRAME_STEP
+	accumulator += num
+	while accumulator >= den:
+		accumulator -= den
 		if frame + 1 < count:
 			frame += 1
 			continue
