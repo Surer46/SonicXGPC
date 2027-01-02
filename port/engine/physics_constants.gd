@@ -4201,3 +4201,56 @@ const WATER_TRAIL_SPAWN_DY := 16
 ## #46-#47: AltVal A sube 4 por tick y con A >= 128 se destruye (32 ticks).
 const WATER_TRAIL_FADE_STEP := 4
 const WATER_TRAIL_FADE_END := 128
+
+# --- Charcos y tuberías de aceite (A624; A1 #278-#304, A2 #62-#91) ------------
+## Caja de 'Oil Ocean' (128x93, hotspot 0, 0).
+const OIL_POOL_BOX := Rect2i(0, 0, 128, 93)
+## #278-#279: freno horizontal de 0,3 px/tick cuando |vx| > 3 px/tick.
+const OIL_POOL_DRAG_THRESHOLD := 3 * 256
+const OIL_POOL_DRAG_STEP := 77
+## #280: velocidad máxima de caída dentro del aceite (1 px/tick).
+const OIL_POOL_MAX_FALL_SPEED := 256
+## #281: salto dentro del aceite (vy = -5 px/tick si vy > -1 px/tick).
+const OIL_POOL_JUMP_SPEED := 5 * 256
+const OIL_POOL_JUMP_MIN_YSP := -256
+const OIL_POOL_JUMP_SOUND := "jump"
+## #282, #285, #288: ticks apoyado en llano antes de morir o entrar a la tubería.
+const OIL_POOL_SINK_TICKS := 30
+## #286: al morir el jugador, las copias delanteras pasan a L1 (capa 1).
+const OIL_POOL_DEAD_LAYER := 1
+const OIL_POOL_FRONT_MIN_LAYER := 3
+const OIL_POOL_HANDLE_ACT_1 := 2379
+const OIL_POOL_HANDLE_ACT_2 := 2529
+
+## Cajas de cada nodo de tubería de aceite por acto y nombre (-hotspot, tamaño).
+const OIL_TUBE_BOXES := {
+	1: {
+		"oiltube": Rect2i(-64, -20, 128, 40),
+		"tubeleft": Rect2i(0, 0, 128, 65),
+		"tubeleft 2": Rect2i(0, -128, 65, 128),
+		"tubeleft 3": Rect2i(-65, 0, 65, 128),
+		"tubeleft 4": Rect2i(0, 0, 128, 65),
+	},
+	2: {
+		"oiltube": Rect2i(-64, -20, 128, 40),
+		"tubeleft": Rect2i(0, 0, 108, 54),
+		"tubeleft 2": Rect2i(0, -107, 54, 107),
+		"tubeleft 3": Rect2i(-52, 0, 52, 103),
+		"tubeleft 4": Rect2i(0, 0, 109, 55),
+		"tubedown": Rect2i(0, -107, 54, 107),
+	},
+}
+## Caja visual de 'tubeout' (handle 2315, 174x172, hotspot -2, -6).
+const OIL_TUBE_OUT_HANDLE := 2315
+const OIL_TUBE_OUT_BOX := Rect2i(2, 6, 174, 172)
+## #291, #301: 'tubeout' salta a L4 (4) dentro de la tubería y vuelve a L1 (1).
+const OIL_TUBE_OUT_FRONT_LAYER := 4
+const OIL_TUBE_OUT_BACK_LAYER := 1
+## #289-#290, #292: centrado en X hacia 'oiltube' (±2 px/tick; entra en ±3 px).
+const OIL_TUBE_CENTER_STEP := 2 * 256
+const OIL_TUBE_CENTER_MOVE_MARGIN := 2
+const OIL_TUBE_CENTER_TOLERANCE := 4
+## #293, #296, #299-#300, A2 #85: velocidades dentro de la tubería (px/tick).
+const OIL_TUBE_SPEED_UP := 8 * 256
+const OIL_TUBE_SPEED_SIDE := 7 * 256
+const OIL_TUBE_SPEED_DOWN := 7 * 256

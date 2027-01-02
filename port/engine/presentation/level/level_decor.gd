@@ -305,23 +305,39 @@ static func sprite_rect(s: Sprite2D) -> Rect2:
 
 ## Nodo hueco de la capa, colocado justo antes (detrás en pantalla) de la primera
 ## pieza maciza que toca root: lo que se cuelgue de él queda delante del decorado
-## anterior y detrás de esa pieza. null si ninguna la toca. Con el decorado a
-## medio montar solo mira las piezas ya creadas. Varios objetos de una misma
-## pieza comparten hueco.
-func slot_before_cover(layer: int, root: Rect2i) -> Node2D:
+## anterior y detrás de esa pieza. null si ninguna la toca. Si se indica clear,
+## se prefiere una pieza que no lo tape (la primera que toca root queda de
+## respaldo si todas tocan clear). Con el decorado a medio montar solo mira las
+## piezas ya creadas. Varios objetos de una misma pieza comparten hueco.
+func slot_before_cover(layer: int, root: Rect2i, clear: Rect2i = Rect2i()) -> Node2D:
 	var node: Node2D = layer_nodes.get(layer)
 	if node == null:
 		return null
+	var root_f := Rect2(root)
+	var has_clear := clear.size.x > 0 and clear.size.y > 0
+	var clear_f := Rect2(clear)
+	var chosen: Sprite2D = null
+	var fallback: Sprite2D = null
 	for piece: Node in node.get_children():
-		if not (piece is Sprite2D and piece.has_meta("solid") and sprite_rect(piece).intersects(Rect2(root))):
+		if not (piece is Sprite2D and piece.has_meta("solid")):
 			continue
-		if not piece.has_meta("slot"):
-			var slot := Node2D.new()
-			node.add_child(slot)
-			node.move_child(slot, piece.get_index())
-			piece.set_meta("slot", slot)
-		return piece.get_meta("slot")
-	return null
+		var rect := sprite_rect(piece)
+		if not rect.intersects(root_f):
+			continue
+		if not has_clear or not rect.intersects(clear_f):
+			chosen = piece
+			break
+		if fallback == null:
+			fallback = piece
+	var target: Sprite2D = chosen if chosen != null else fallback
+	if target == null:
+		return null
+	if not target.has_meta("slot"):
+		var slot := Node2D.new()
+		node.add_child(slot)
+		node.move_child(slot, target.get_index())
+		target.set_meta("slot", slot)
+	return target.get_meta("slot")
 
 
 func clear() -> void:

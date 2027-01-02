@@ -546,6 +546,10 @@ func _add_bound_object(o: LevelObject, kind: int, is_static: bool, init_pass: in
 	var base_z := _z_of(layer, handle,
 			BEHIND_SCENERY_Z if o.id in _level.zone.behind_scenery else Z_FROM_LAYER)
 	var e := _ensure_entry(key, o.id, handle, base_z, true)
+	if o is Spikes and decor != null:
+		var img: Variant = _images.get(str(int(le["image"])))
+		if typeof(img) == TYPE_DICTIONARY:
+			_tuck_spike_behind_cover(e, layer, (o as Spikes).direction, le as Dictionary, img as Dictionary)
 	var px := o.x - off.x
 	var py := o.y - off.y
 	if is_static and e.anim == -1:

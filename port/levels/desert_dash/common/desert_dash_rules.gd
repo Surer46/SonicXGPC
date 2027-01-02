@@ -29,6 +29,12 @@ const C := preload("res://engine/physics_constants.gd")
 const BG := preload("res://levels/desert_dash/common/desert_dash_background.gd")
 const PARALLAX := preload("res://levels/desert_dash/common/desert_dash_parallax.gd")
 
+## Objetos que salen en los dos actos, en el orden en que se avanzan y se dibujan.
+const COMMON_OBJECTS: Array[Script] = [
+	preload("res://levels/desert_dash/common/objects/oil_pool.gd"),
+	preload("res://levels/desert_dash/common/objects/oil_tube.gd"),
+]
+
 ## Al cargarse el script, LevelParallax conoce el perfil de los dos actos.
 static var _parallax_registered := PARALLAX.register()
 
@@ -54,3 +60,12 @@ func _init(p_act: int) -> void:
 		music_volume = MUSIC_VOLUME_ACT_2
 	character_starts = {C.CHARACTER_KNUCKLES: {
 		"position": knuckles_start, "facing_left": false}}
+	for script: Script in COMMON_OBJECTS:
+		trigger_types.append_array(script.TRIGGER_TYPES)
+
+
+func create_objects(inert: Array, params: Dictionary) -> Array:
+	var out: Array = []
+	for script: Script in COMMON_OBJECTS:
+		out.append_array(script.claim(inert, params, act))
+	return out
