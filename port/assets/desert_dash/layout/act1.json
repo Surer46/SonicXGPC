@@ -23308,6 +23308,7 @@
       "y": 1176,
       "layer": 1,
       "params": {
+        "trigger_type": "bg_outside",
         "behavior": "background_exterior"
       }
     },
@@ -23426,6 +23427,7 @@
       "y": 1223,
       "layer": 1,
       "params": {
+        "trigger_type": "bg_inside",
         "behavior": "background_interior"
       }
     },
