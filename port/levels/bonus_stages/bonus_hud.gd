@@ -51,9 +51,10 @@ const _STYLES := {
 
 @export var style: StringName = DEFAULT_STYLE:
 	set(value):
-		if value == style:
+		var resolved := value if _STYLES.has(value) else DEFAULT_STYLE
+		if resolved == style:
 			return
-		style = value
+		style = resolved
 		_drawn_state = []
 		if canvas != null:
 			canvas.queue_redraw()
@@ -103,6 +104,8 @@ func setup(run: BonusRun, data: Dictionary, image_of: Callable, p_view_size: Vec
 		_drawers[style_id] = drawer
 	canvas = Canvas.new(blits)
 	add_child(canvas)
+	style = UserSettings.hud_theme_name(UserSettings.active().hud_bonus)
+	UserSettings.subscribe(self, _apply_settings_from_user)
 	resize(p_view_size)
 
 
@@ -121,6 +124,8 @@ func step() -> void:
 
 ## Repinta solo si cambió algo de lo que se ve.
 func sync() -> void:
+	if canvas == null or _run == null:
+		return
 	var state := [style, character, UserSettings.is_classic_hud(),
 			TouchAvailability.should_show_controls(), view_size,
 			_run.blue_orbs, _run.rings, _run.score, _run.time_left,
@@ -183,6 +188,11 @@ static func add_number(out: Array[Dictionary], id: String, digits: Array[Diction
 		var size: Vector2 = digit["texture"].get_size()
 		x -= size.x
 		add_image(out, id, digit, Vector2(x, corner.y - size.y) + digit["hotspot"], alpha)
+
+
+func _apply_settings_from_user() -> void:
+	style = UserSettings.hud_theme_name(UserSettings.active().hud_bonus)
+	sync()
 
 
 ## Posición del original llevada a esta vista.

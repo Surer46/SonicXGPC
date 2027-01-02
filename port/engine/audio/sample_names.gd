@@ -20,6 +20,8 @@ const DROWN := "drown"
 const PP_LAUNCHER_GRAB := "Phut!"
 const RING := "Sound_Ring"
 const DASH := "dash"
+## Sonido del Boost (chaos dash) de la demo de 2007.
+const DEMO_BOOST := "demo_boost"
 ## Habilidades de escudo (A170) y apagado del escudo en el agua.
 const SHIELD_FIRE_DASH := "18flame"
 const SHIELD_LIGHTNING_JUMP := "20lightning"

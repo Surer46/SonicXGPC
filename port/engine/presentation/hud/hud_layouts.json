@@ -42,6 +42,31 @@
     },
     "pausa": {"textura": "res://assets/ui/tactil/pausa.png", "fondo": "202020e0", "borde": "606060ff", "grosor": 1, "radio": 2, "barras": "e0c000ff"}
   },
+  "temas": {
+    "demo": {
+      "placas": true,
+      "puas_personaje": true,
+      "formato_tiempo": "centis",
+      "disposiciones": {}
+    },
+    "classic": {
+      "placas": false,
+      "puas_personaje": false,
+      "formato_tiempo": "original",
+      "disposiciones": {
+        "pc": {
+          "tiempo_minutos": {"ancla": "arriba_izquierda", "gui": "finalmaskminutes", "digitos": "finalmaskminutes"},
+          "tiempo_separador": {"ancla": "arriba_izquierda", "gui": "timerdivider"},
+          "tiempo_segundos": {"ancla": "arriba_izquierda", "gui": "finalmaskmilli", "digitos": "finalmaskmilli"}
+        },
+        "movil": {
+          "tiempo_minutos": {"ancla": "arriba_izquierda", "x": 96, "y": 26, "digitos": "finalmaskminutes"},
+          "tiempo_separador": {"ancla": "arriba_izquierda", "x": 100, "y": 29},
+          "tiempo_segundos": {"ancla": "arriba_izquierda", "x": 123, "y": 26, "digitos": "finalmaskmilli"}
+        }
+      }
+    }
+  },
   "disposiciones": {
     "pc": {
       "rotulos": {"ancla": "arriba_izquierda", "gui": "GUI_ScoreTimeRings"},
