@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 47 · cerradas 40 · por revisar 0 · en curso o en cola 7
-- **Tokens de la ronda:** 12 870 164
-- **Actualizado:** 2027-01-02 00:54
+- **Tareas:** 47 · cerradas 41 · por revisar 0 · en curso o en cola 6
+- **Tokens de la ronda:** 13 177 299
+- **Actualizado:** 2027-01-02 01:19
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -45,7 +45,7 @@
 | T613 | A620: Borrador automático de la clasificación de colisión de una zona nueva | aceptada | NVIDIA API | 1 | 209 288 | 2 files changed, 403 insertions(+) | [auditoría](auditoria-2027-01-01-T613.md) |
 | T614 | A621: Guía de Cosmic Chasm: el suelo que se arma solo | aceptada | Gemini Helium | 1 | 110 458 | 1 file changed, 69 insertions(+) | [auditoría](auditoria-2027-01-01-T614.md) |
 | T623 | A630: HUD de los Bonus Stages al estilo de la demo (discos) | aceptada | Gemini | 1 | 218 230 | 15 files changed, 764 insertions(+), 34 deletions(-) | [auditoría](auditoria-2027-01-01-T623.md) |
-| T624 | A631: HUD original del juego en niveles, fases especiales y Bonus Stages | corriendo | Gemini Neon | 1 | 0 | — | [auditoría](auditoria-2027-01-02-T624.md) |
+| T624 | A631: HUD original del juego en niveles, fases especiales y Bonus Stages | aceptada | Gemini Neon | 1 | 307 135 | 15 files changed, 898 insertions(+), 123 deletions(-) | [auditoría](auditoria-2027-01-02-T624.md) |
 | T625 | A632: Options: pestaña HUD con GLOBAL HUD STYLE | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-02-T625.md) |
 | T626 | A633: HUD 2021 en niveles, fases especiales y Bonus Stages | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-02-T626.md) |
 | T627 | A634: Boost de Sonic como en la demo de 2007: estallido, destello, estrellas grandes y su sonido | aceptada | Gemini | 2 | 369 447 | 33 files changed, 1115 insertions(+), 117 deletions(-) | [auditoría](auditoria-2027-01-01-T627.md) |
