@@ -474,3 +474,72 @@ Al valer siempre `0`, `Cos(0) = 1`, de modo que simplemente suma `vy` (`G`) a la
 - `Active object 25`: similar a badnik de patrulla estándar (`fire_ice_crab.gd` / `ZoneObject`).
 - `laserleft`/`laserright`/`glowthing`/`Valtron Flash`: pertenecen al bloque del jefe A2.
 - `Active object 4` y `Active object 19`: **0 instancias dentro** en ambos actos; sin uso.
+
+---
+
+## 11. Suelo que se arma solo (calificador 56, solo Acto 2)
+
+Exclusivo del **Acto 2** (`A2 #2789`–`#2804`, grupo `G267`).
+
+### Ids y posiciones
+- **Acto 2** (26 objetos, **251 piezas** en total, leídas del `.mfa`; ids y coordenadas individuales no volcados aquí):
+  - `Active 12` (135 piezas), `Active 13` (9), `Active 18` (10), `Active 19` (20), `Active 20` (20), `Active 21` (19).
+  - `Active 60` (3), `Active 67` (3), `Active 68` (3), `Active 69` (3), `Active 70` (1), `Active 71` (7), `Active 72` (2), `Active 76` (3), `Active 91` (2).
+  - Una pieza de cada uno: `Active 79`, `Active 80`, `Active 81`, `Active 82`, `Active 83`, `Active 84`, `Active 85`, `Active 86`, `Active 87`, `Active 88`, `Active 89`.
+
+### Estados y variables
+Cada pieza del calificador `56` guarda:
+- `A`: si está en rango del jugador o de algún clon (`1` = dentro de `±70 px` del ancla, `0` = fuera). Se reinicia a `0` al principio del tick.
+- `B`: distancia actual en px desde el ancla `(D, E)` hasta la pieza (`0` = en su sitio, armada; hasta `C` = apartada).
+- `C`: distancia máxima de reposo en px, elegida al inicio del frame con `(Random(4) * 10) + 40` (valores posibles: `40`, `50`, `60` o `70`).
+- `D`: coordenada `X` inicial (ancla).
+- `E`: coordenada `Y` inicial (ancla).
+- `F`: ángulo de desplazamiento en grados (`Random(360)`), fijado al inicio del frame.
+- `G`: fase de oscilación vertical en grados (`Random(360)` inicial; suma `3` módulo `360` cada tick).
+- Bandera `0`: se enciende (`code=35`) en `A2 #2790`–`#2791` al colocar la pieza y se apaga (`code=36`) en `A2 #2803` cuando `B == 0`. **SIN CONFIRMAR**: que la bandera `0` apagada signifique pieza sólida.
+
+### Activación y reglas tick a tick
+Eventos `A2 #2789`–`#2804` (`code=31` asigna, `32` suma, `33` resta, `2` pone `X`, `3` pone `Y`, `35` enciende bandera, `36` apaga bandera, `-27` compara valor, `88` gira el dibujo, `Special 14` repite un bucle y `Special -16` es su cuerpo):
+
+1. **Inicio del frame** (`A2 #2789`):
+   - `C = (Random(4) * 10) + 40`
+   - `D = X`, `E = Y`
+   - `F = Random(360)`, `G = Random(360)`
+2. **Colocación y rotación** (`A2 #2790`–`#2791`):
+   - Reinicia `A = 0`, enciende bandera `0`, gira el dibujo a `B * 4` (`code=88 [B * 4, 0]`) y avanza `G = (G + 3) mod 360`.
+   - Si `B > 0` (`A2 #2790`):
+     - `X = D + Cos(F) * B`
+     - `Y = E + Sin(F) * B + Cos(G) * 3`
+   - Si `B == 0` (`A2 #2791`):
+     - `X = D + Cos(F) * B` (`= D`)
+     - `Y = E + Sin(F) * B` (`= E`)
+3. **Detección de proximidad** (`A2 #2792`–`#2798`):
+   - Comprueba si el ancla `(D, E)` cumple `X_ref - 70 < D < X_ref + 70` y `Y_ref - 70 < E < Y_ref + 70`.
+   - Se evalúa contra `ssclonetails`, `SKTT`, `SSTT`, `clonet`, `KnucklesTT`, `PlayerSkin_SonicTT` (`A2 #2792`–`#2797`) y `Player` (`A2 #2798`). Si alguno cumple, pone `A = 1`.
+4. **Alejarse (`A == 0` y `B < C`)** (`A2 #2799`–`#2800`):
+   - Ejecuta el bucle `'plat1'` `N = 2 + Int(Player_MovementValues.B * 3)` veces (`Special 14`).
+   - En cada vuelta (`Special -16`), mientras `B < C` y `A == 0`, suma `B += 1`.
+5. **Acercarse / armarse (`A == 1` y `B > 0`)** (`A2 #2801`–`#2802`):
+   - Ejecuta el bucle `'plat2'` `N = 2 + Int(Player_MovementValues.B * 3)` veces (`Special 14`).
+   - En cada vuelta (`Special -16`), mientras `B > 0` y `A == 1`, resta `B -= 1`.
+6. **Cierre del tick** (`A2 #2803`–`#2804`):
+   - Si `B == 0`, apaga bandera `0` (`A2 #2803`).
+   - Si `B < 0`, fija `B = 0` (`A2 #2804`).
+
+- **Cuánto avanza por tick**: `N = 2 + Int(vx * 3)` px/tick (donde `vx` es `Player_MovementValues.B` en px/tick), limitado a `[0, C]`.
+- **Ejemplo con una pieza a `60 px`** (`B = 60` / `C = 60`):
+  - Jugador parado (`vx = 0`): `2 + Int(0 * 3) = 2` px/tick → tarda **`60 / 2 = 30` ticks**.
+  - Jugador a `8 px/tick` (`vx = 8`): `2 + Int(8 * 3) = 26` px/tick → tarda **`3` ticks** (`60 -> 34 -> 8 -> 0`).
+- **SIN CONFIRMAR**: si `Player_MovementValues.B` lleva signo en el original, al moverse hacia la izquierda `2 + Int(3 * B)` sale negativo (`≤ -1` para `vx ≤ -1`) y la pieza no se armaría ni se alejaría.
+
+### Efecto en el jugador
+- Los eventos `A2 #2789`–`#2804` no cambian `vx`, `vy`, `M`, `L` ni `Y`, ni dañan directamente.
+- **SIN CONFIRMAR**: que la bandera `0` apagada (`B == 0`) sea lo que habilita la colisión sólida de la pieza.
+- **Advertencia para el port**: a mucha velocidad la pieza puede no llegar a tiempo a `B == 0` antes de que el jugador la pise; el port debe decidir la solidez antes de evaluar el suelo del jugador.
+
+### Sonido y dibujo
+- Sin sonidos en `A2 #2789`–`#2804`.
+- Dibujo: mientras `B > 0`, cada pieza flota con oscilación vertical `Cos(G) * 3` px y rotación `B * 4` (`code=88 [B * 4, 0]`). Al llegar a `B == 0`, queda en `(D, E)` con rotación `0`.
+
+### Base reutilizable
+- Nuevo (no hay referencia previa en el documento).
