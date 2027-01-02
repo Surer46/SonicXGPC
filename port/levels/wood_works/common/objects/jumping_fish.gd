@@ -1,4 +1,4 @@
-extends "res://levels/common/zone_badnik.gd"
+extends "res://engine/simulation/objects/badniks/zone_badnik.gd"
 ## Generador `FishSpawn` y pez saltarín `Active object 28`.
 ## Guía: wood-works-jefes.md, enemigo 5A. A1 #2372-#2388; A2 #2572-#2587.
 ##

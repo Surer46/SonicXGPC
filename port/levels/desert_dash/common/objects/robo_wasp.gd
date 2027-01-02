@@ -1,4 +1,4 @@
-extends "res://levels/common/zone_badnik.gd"
+extends "res://engine/simulation/objects/badniks/zone_badnik.gd"
 ## Badnik `Robo-wasp` con proyectil `Waspbullet` y estela `Shooterbullet 2`
 ## (A637; A1 #1863-#1891, A2 #1687-#1715). Guía: docs/eventos/desert-dash-enemigos.md §2.
 ##

@@ -1,4 +1,4 @@
-extends "res://levels/common/zone_badnik.gd"
+extends "res://engine/simulation/objects/badniks/zone_badnik.gd"
 ## Badnik `crocodile` (Acto 1) / `Active 12` (Acto 2) con topes invisibles
 ## `Active 59` (izquierda) y `Active 61` (derecha) (A637; A1 #1827-#1844,
 ## A2 #1651-#1668). Guía: docs/eventos/desert-dash-enemigos.md §3.

@@ -1,4 +1,4 @@
-extends "res://levels/common/zone_badnik.gd"
+extends "res://engine/simulation/objects/badniks/zone_badnik.gd"
 ## Badnik `moskito` (A637; A1 #1847-#1860, A2 #1671-#1684).
 ## Guía: docs/eventos/desert-dash-enemigos.md §1.
 ##
