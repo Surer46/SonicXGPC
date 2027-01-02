@@ -9802,30 +9802,6 @@
       "quick": null
     },
     {
-      "object": "Active 59",
-      "object_handle": 2472,
-      "type": "Active",
-      "image": 3578,
-      "x": 2185,
-      "y": 2010,
-      "layer": 1,
-      "draw_order": 1817,
-      "in_collision": false,
-      "quick": null
-    },
-    {
-      "object": "Active 61",
-      "object_handle": 2322,
-      "type": "Active",
-      "image": 3576,
-      "x": 2325,
-      "y": 2010,
-      "layer": 1,
-      "draw_order": 1818,
-      "in_collision": false,
-      "quick": null
-    },
-    {
       "object": "Backdrop 36",
       "object_handle": 2386,
       "type": "Backdrop",
@@ -15130,18 +15106,6 @@
       "quick": null
     },
     {
-      "object": "Active 59",
-      "object_handle": 2472,
-      "type": "Active",
-      "image": 3578,
-      "x": 10217,
-      "y": 2746,
-      "layer": 1,
-      "draw_order": 2164,
-      "in_collision": false,
-      "quick": null
-    },
-    {
       "object": "Backdrop object 3",
       "object_handle": 2428,
       "type": "Backdrop",
@@ -15180,18 +15144,6 @@
       "layer": 1,
       "draw_order": 716,
       "in_collision": true,
-      "quick": null
-    },
-    {
-      "object": "Active 61",
-      "object_handle": 2322,
-      "type": "Active",
-      "image": 3576,
-      "x": 10369,
-      "y": 2749,
-      "layer": 1,
-      "draw_order": 2165,
-      "in_collision": false,
       "quick": null
     },
     {
@@ -15548,30 +15500,6 @@
       "layer": 1,
       "draw_order": 1363,
       "in_collision": true,
-      "quick": null
-    },
-    {
-      "object": "Active 59",
-      "object_handle": 2472,
-      "type": "Active",
-      "image": 3578,
-      "x": 9183,
-      "y": 2806,
-      "layer": 1,
-      "draw_order": 2124,
-      "in_collision": false,
-      "quick": null
-    },
-    {
-      "object": "Active 61",
-      "object_handle": 2322,
-      "type": "Active",
-      "image": 3576,
-      "x": 9322,
-      "y": 2809,
-      "layer": 1,
-      "draw_order": 2125,
-      "in_collision": false,
       "quick": null
     },
     {
@@ -25855,6 +25783,19 @@
     },
     {
       "id": 323,
+      "object": "Active 59",
+      "object_handle": 2472,
+      "kind": "trigger",
+      "image": 3578,
+      "x": 2185,
+      "y": 2010,
+      "layer": 1,
+      "params": {
+        "behavior": "crocodile_turn_left"
+      }
+    },
+    {
+      "id": 324,
       "object": "Active 12",
       "object_handle": 2476,
       "kind": "enemy",
@@ -25867,7 +25808,20 @@
       }
     },
     {
-      "id": 324,
+      "id": 325,
+      "object": "Active 61",
+      "object_handle": 2322,
+      "kind": "trigger",
+      "image": 3576,
+      "x": 2325,
+      "y": 2010,
+      "layer": 1,
+      "params": {
+        "behavior": "crocodile_turn_right"
+      }
+    },
+    {
+      "id": 326,
       "object": "Robo-wasp",
       "object_handle": 2376,
       "kind": "enemy",
@@ -25880,7 +25834,7 @@
       }
     },
     {
-      "id": 325,
+      "id": 327,
       "object": "cutscebe 4",
       "object_handle": 1018,
       "kind": "trigger",
@@ -25893,7 +25847,7 @@
       }
     },
     {
-      "id": 326,
+      "id": 328,
       "object": "Active 63",
       "object_handle": 2352,
       "kind": "platform",
@@ -25906,7 +25860,7 @@
       }
     },
     {
-      "id": 327,
+      "id": 329,
       "object": "Active 63",
       "object_handle": 2352,
       "kind": "platform",
@@ -25919,7 +25873,7 @@
       }
     },
     {
-      "id": 328,
+      "id": 330,
       "object": "LayerChange_Switch",
       "object_handle": 398,
       "kind": "layer_switcher",
@@ -25934,7 +25888,7 @@
       }
     },
     {
-      "id": 329,
+      "id": 331,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -25947,7 +25901,7 @@
       }
     },
     {
-      "id": 330,
+      "id": 332,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -25960,7 +25914,7 @@
       }
     },
     {
-      "id": 331,
+      "id": 333,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -25973,7 +25927,7 @@
       }
     },
     {
-      "id": 332,
+      "id": 334,
       "object": "tubeupbegin 2",
       "object_handle": 2456,
       "kind": "trigger",
@@ -25986,7 +25940,7 @@
       }
     },
     {
-      "id": 333,
+      "id": 335,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -25997,7 +25951,7 @@
       "params": {}
     },
     {
-      "id": 334,
+      "id": 336,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26008,7 +25962,7 @@
       "params": {}
     },
     {
-      "id": 335,
+      "id": 337,
       "object": "Monitor_FlameShield",
       "object_handle": 393,
       "kind": "monitor",
@@ -26021,7 +25975,7 @@
       }
     },
     {
-      "id": 336,
+      "id": 338,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26032,7 +25986,7 @@
       "params": {}
     },
     {
-      "id": 337,
+      "id": 339,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26043,7 +25997,7 @@
       "params": {}
     },
     {
-      "id": 338,
+      "id": 340,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26054,7 +26008,7 @@
       "params": {}
     },
     {
-      "id": 339,
+      "id": 341,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26065,7 +26019,7 @@
       "params": {}
     },
     {
-      "id": 340,
+      "id": 342,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26076,7 +26030,7 @@
       "params": {}
     },
     {
-      "id": 341,
+      "id": 343,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26087,7 +26041,7 @@
       "params": {}
     },
     {
-      "id": 342,
+      "id": 344,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26098,7 +26052,7 @@
       "params": {}
     },
     {
-      "id": 343,
+      "id": 345,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26109,7 +26063,7 @@
       "params": {}
     },
     {
-      "id": 344,
+      "id": 346,
       "object": "Rotate Hang Position",
       "object_handle": 299,
       "kind": "platform",
@@ -26122,7 +26076,7 @@
       }
     },
     {
-      "id": 345,
+      "id": 347,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -26137,7 +26091,7 @@
       }
     },
     {
-      "id": 346,
+      "id": 348,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -26152,7 +26106,7 @@
       }
     },
     {
-      "id": 347,
+      "id": 349,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26163,7 +26117,7 @@
       "params": {}
     },
     {
-      "id": 348,
+      "id": 350,
       "object": "Active 13",
       "object_handle": 2487,
       "kind": "platform",
@@ -26176,7 +26130,7 @@
       }
     },
     {
-      "id": 349,
+      "id": 351,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26187,7 +26141,7 @@
       "params": {}
     },
     {
-      "id": 350,
+      "id": 352,
       "object": "tubedownbegin",
       "object_handle": 2431,
       "kind": "trigger",
@@ -26200,7 +26154,7 @@
       }
     },
     {
-      "id": 351,
+      "id": 353,
       "object": "Knux Rocks",
       "object_handle": 1093,
       "kind": "platform",
@@ -26213,7 +26167,7 @@
       }
     },
     {
-      "id": 352,
+      "id": 354,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26224,7 +26178,7 @@
       "params": {}
     },
     {
-      "id": 353,
+      "id": 355,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26235,7 +26189,7 @@
       "params": {}
     },
     {
-      "id": 354,
+      "id": 356,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -26248,7 +26202,7 @@
       }
     },
     {
-      "id": 355,
+      "id": 357,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -26261,7 +26215,7 @@
       }
     },
     {
-      "id": 356,
+      "id": 358,
       "object": "Active 63",
       "object_handle": 2352,
       "kind": "platform",
@@ -26274,7 +26228,7 @@
       }
     },
     {
-      "id": 357,
+      "id": 359,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -26289,7 +26243,7 @@
       }
     },
     {
-      "id": 358,
+      "id": 360,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26300,7 +26254,7 @@
       "params": {}
     },
     {
-      "id": 359,
+      "id": 361,
       "object": "tubeupbegin",
       "object_handle": 2451,
       "kind": "trigger",
@@ -26313,7 +26267,7 @@
       }
     },
     {
-      "id": 360,
+      "id": 362,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -26328,7 +26282,7 @@
       }
     },
     {
-      "id": 361,
+      "id": 363,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26339,7 +26293,7 @@
       "params": {}
     },
     {
-      "id": 362,
+      "id": 364,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26352,7 +26306,7 @@
       }
     },
     {
-      "id": 363,
+      "id": 365,
       "object": "tubedownbegin 2",
       "object_handle": 2462,
       "kind": "trigger",
@@ -26365,7 +26319,7 @@
       }
     },
     {
-      "id": 364,
+      "id": 366,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -26378,7 +26332,7 @@
       }
     },
     {
-      "id": 365,
+      "id": 367,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -26391,7 +26345,7 @@
       }
     },
     {
-      "id": 366,
+      "id": 368,
       "object": "RedSpring_UpLeft 2",
       "object_handle": 403,
       "kind": "spring",
@@ -26405,7 +26359,7 @@
       }
     },
     {
-      "id": 367,
+      "id": 369,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -26420,7 +26374,7 @@
       }
     },
     {
-      "id": 368,
+      "id": 370,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26431,7 +26385,7 @@
       "params": {}
     },
     {
-      "id": 369,
+      "id": 371,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -26446,7 +26400,7 @@
       }
     },
     {
-      "id": 370,
+      "id": 372,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -26459,7 +26413,7 @@
       }
     },
     {
-      "id": 371,
+      "id": 373,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26472,7 +26426,7 @@
       }
     },
     {
-      "id": 372,
+      "id": 374,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26485,7 +26439,7 @@
       }
     },
     {
-      "id": 373,
+      "id": 375,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26498,7 +26452,7 @@
       }
     },
     {
-      "id": 374,
+      "id": 376,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26511,7 +26465,7 @@
       }
     },
     {
-      "id": 375,
+      "id": 377,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26524,7 +26478,7 @@
       }
     },
     {
-      "id": 376,
+      "id": 378,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -26537,7 +26491,7 @@
       }
     },
     {
-      "id": 377,
+      "id": 379,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26548,7 +26502,7 @@
       "params": {}
     },
     {
-      "id": 378,
+      "id": 380,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26559,7 +26513,7 @@
       "params": {}
     },
     {
-      "id": 379,
+      "id": 381,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26570,7 +26524,7 @@
       "params": {}
     },
     {
-      "id": 380,
+      "id": 382,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26581,7 +26535,7 @@
       "params": {}
     },
     {
-      "id": 381,
+      "id": 383,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26592,7 +26546,7 @@
       "params": {}
     },
     {
-      "id": 382,
+      "id": 384,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -26605,7 +26559,7 @@
       }
     },
     {
-      "id": 383,
+      "id": 385,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26616,7 +26570,7 @@
       "params": {}
     },
     {
-      "id": 384,
+      "id": 386,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26629,7 +26583,7 @@
       }
     },
     {
-      "id": 385,
+      "id": 387,
       "object": "Active 15",
       "object_handle": 2489,
       "kind": "trigger",
@@ -26642,7 +26596,7 @@
       }
     },
     {
-      "id": 386,
+      "id": 388,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26653,7 +26607,7 @@
       "params": {}
     },
     {
-      "id": 387,
+      "id": 389,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26664,7 +26618,7 @@
       "params": {}
     },
     {
-      "id": 388,
+      "id": 390,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -26677,7 +26631,7 @@
       }
     },
     {
-      "id": 389,
+      "id": 391,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26688,7 +26642,7 @@
       "params": {}
     },
     {
-      "id": 390,
+      "id": 392,
       "object": "Robo-wasp",
       "object_handle": 2376,
       "kind": "enemy",
@@ -26701,7 +26655,7 @@
       }
     },
     {
-      "id": 391,
+      "id": 393,
       "object": "tubeupbegin",
       "object_handle": 2451,
       "kind": "trigger",
@@ -26714,7 +26668,7 @@
       }
     },
     {
-      "id": 392,
+      "id": 394,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26725,7 +26679,7 @@
       "params": {}
     },
     {
-      "id": 393,
+      "id": 395,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -26738,7 +26692,7 @@
       }
     },
     {
-      "id": 394,
+      "id": 396,
       "object": "bossmiddle",
       "object_handle": 2482,
       "kind": "enemy",
@@ -26752,7 +26706,7 @@
       }
     },
     {
-      "id": 395,
+      "id": 397,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26763,7 +26717,7 @@
       "params": {}
     },
     {
-      "id": 396,
+      "id": 398,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26774,7 +26728,7 @@
       "params": {}
     },
     {
-      "id": 397,
+      "id": 399,
       "object": "YellowSpring_Up",
       "object_handle": 391,
       "kind": "spring",
@@ -26788,7 +26742,7 @@
       }
     },
     {
-      "id": 398,
+      "id": 400,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -26801,7 +26755,7 @@
       }
     },
     {
-      "id": 399,
+      "id": 401,
       "object": "bosslegfront",
       "object_handle": 2490,
       "kind": "scenery",
@@ -26814,7 +26768,7 @@
       }
     },
     {
-      "id": 400,
+      "id": 402,
       "object": "bosslegback",
       "object_handle": 2551,
       "kind": "scenery",
@@ -26827,7 +26781,7 @@
       }
     },
     {
-      "id": 401,
+      "id": 403,
       "object": "bossgunback",
       "object_handle": 2536,
       "kind": "scenery",
@@ -26840,7 +26794,7 @@
       }
     },
     {
-      "id": 402,
+      "id": 404,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26851,7 +26805,7 @@
       "params": {}
     },
     {
-      "id": 403,
+      "id": 405,
       "object": "Monitor_LightingShield 2",
       "object_handle": 402,
       "kind": "monitor",
@@ -26864,7 +26818,7 @@
       }
     },
     {
-      "id": 404,
+      "id": 406,
       "object": "bossgunfront",
       "object_handle": 2539,
       "kind": "scenery",
@@ -26877,7 +26831,7 @@
       }
     },
     {
-      "id": 405,
+      "id": 407,
       "object": "laser 3",
       "object_handle": 2483,
       "kind": "hazard",
@@ -26890,7 +26844,7 @@
       }
     },
     {
-      "id": 406,
+      "id": 408,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26901,7 +26855,7 @@
       "params": {}
     },
     {
-      "id": 407,
+      "id": 409,
       "object": "laser 4",
       "object_handle": 2543,
       "kind": "hazard",
@@ -26914,7 +26868,7 @@
       }
     },
     {
-      "id": 408,
+      "id": 410,
       "object": "Active 64",
       "object_handle": 2497,
       "kind": "enemy",
@@ -26928,7 +26882,7 @@
       }
     },
     {
-      "id": 409,
+      "id": 411,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26939,7 +26893,7 @@
       "params": {}
     },
     {
-      "id": 410,
+      "id": 412,
       "object": "bosslegback 2",
       "object_handle": 2531,
       "kind": "scenery",
@@ -26952,7 +26906,7 @@
       }
     },
     {
-      "id": 411,
+      "id": 413,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26963,7 +26917,7 @@
       "params": {}
     },
     {
-      "id": 412,
+      "id": 414,
       "object": "Active 15",
       "object_handle": 2489,
       "kind": "trigger",
@@ -26976,7 +26930,7 @@
       }
     },
     {
-      "id": 413,
+      "id": 415,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -26987,7 +26941,7 @@
       "params": {}
     },
     {
-      "id": 414,
+      "id": 416,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -27000,7 +26954,7 @@
       }
     },
     {
-      "id": 415,
+      "id": 417,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27011,7 +26965,7 @@
       "params": {}
     },
     {
-      "id": 416,
+      "id": 418,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27022,7 +26976,7 @@
       "params": {}
     },
     {
-      "id": 417,
+      "id": 419,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27033,7 +26987,7 @@
       "params": {}
     },
     {
-      "id": 418,
+      "id": 420,
       "object": "tubeupbegin",
       "object_handle": 2451,
       "kind": "trigger",
@@ -27046,7 +27000,7 @@
       }
     },
     {
-      "id": 419,
+      "id": 421,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -27059,7 +27013,7 @@
       }
     },
     {
-      "id": 420,
+      "id": 422,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -27072,7 +27026,7 @@
       }
     },
     {
-      "id": 421,
+      "id": 423,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -27085,7 +27039,7 @@
       }
     },
     {
-      "id": 422,
+      "id": 424,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -27098,7 +27052,7 @@
       }
     },
     {
-      "id": 423,
+      "id": 425,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -27111,7 +27065,7 @@
       }
     },
     {
-      "id": 424,
+      "id": 426,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27122,7 +27076,7 @@
       "params": {}
     },
     {
-      "id": 425,
+      "id": 427,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27133,7 +27087,7 @@
       "params": {}
     },
     {
-      "id": 426,
+      "id": 428,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27144,7 +27098,7 @@
       "params": {}
     },
     {
-      "id": 427,
+      "id": 429,
       "object": "RedSpring_Up 2",
       "object_handle": 399,
       "kind": "spring",
@@ -27158,7 +27112,7 @@
       }
     },
     {
-      "id": 428,
+      "id": 430,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27169,7 +27123,7 @@
       "params": {}
     },
     {
-      "id": 429,
+      "id": 431,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27180,7 +27134,7 @@
       "params": {}
     },
     {
-      "id": 430,
+      "id": 432,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27191,7 +27145,7 @@
       "params": {}
     },
     {
-      "id": 431,
+      "id": 433,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27202,7 +27156,7 @@
       "params": {}
     },
     {
-      "id": 432,
+      "id": 434,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27213,7 +27167,7 @@
       "params": {}
     },
     {
-      "id": 433,
+      "id": 435,
       "object": "Active 45",
       "object_handle": 1245,
       "kind": "goal",
@@ -27226,7 +27180,7 @@
       }
     },
     {
-      "id": 434,
+      "id": 436,
       "object": "Active 63",
       "object_handle": 2352,
       "kind": "platform",
@@ -27239,7 +27193,7 @@
       }
     },
     {
-      "id": 435,
+      "id": 437,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27250,7 +27204,7 @@
       "params": {}
     },
     {
-      "id": 436,
+      "id": 438,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27261,7 +27215,7 @@
       "params": {}
     },
     {
-      "id": 437,
+      "id": 439,
       "object": "Active 46",
       "object_handle": 1247,
       "kind": "goal",
@@ -27274,7 +27228,7 @@
       }
     },
     {
-      "id": 438,
+      "id": 440,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27285,7 +27239,7 @@
       "params": {}
     },
     {
-      "id": 439,
+      "id": 441,
       "object": "switch 2",
       "object_handle": 2000,
       "kind": "trigger",
@@ -27298,7 +27252,7 @@
       }
     },
     {
-      "id": 440,
+      "id": 442,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27309,7 +27263,7 @@
       "params": {}
     },
     {
-      "id": 441,
+      "id": 443,
       "object": "Active 15",
       "object_handle": 2489,
       "kind": "trigger",
@@ -27322,7 +27276,7 @@
       }
     },
     {
-      "id": 442,
+      "id": 444,
       "object": "Active 28",
       "object_handle": 1251,
       "kind": "trigger",
@@ -27335,7 +27289,7 @@
       }
     },
     {
-      "id": 443,
+      "id": 445,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27346,7 +27300,7 @@
       "params": {}
     },
     {
-      "id": 444,
+      "id": 446,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27357,7 +27311,7 @@
       "params": {}
     },
     {
-      "id": 445,
+      "id": 447,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27368,7 +27322,7 @@
       "params": {}
     },
     {
-      "id": 446,
+      "id": 448,
       "object": "Active object 8",
       "object_handle": 1271,
       "kind": "scenery",
@@ -27379,7 +27333,7 @@
       "params": {}
     },
     {
-      "id": 447,
+      "id": 449,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27390,7 +27344,7 @@
       "params": {}
     },
     {
-      "id": 448,
+      "id": 450,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27401,7 +27355,7 @@
       "params": {}
     },
     {
-      "id": 449,
+      "id": 451,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27412,7 +27366,7 @@
       "params": {}
     },
     {
-      "id": 450,
+      "id": 452,
       "object": "ZoneSkipDebug",
       "object_handle": 959,
       "kind": "trigger",
@@ -27425,7 +27379,7 @@
       }
     },
     {
-      "id": 451,
+      "id": 453,
       "object": "Active 44",
       "object_handle": 978,
       "kind": "goal",
@@ -27438,7 +27392,7 @@
       }
     },
     {
-      "id": 452,
+      "id": 454,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27449,7 +27403,7 @@
       "params": {}
     },
     {
-      "id": 453,
+      "id": 455,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27460,7 +27414,7 @@
       "params": {}
     },
     {
-      "id": 454,
+      "id": 456,
       "object": "Lamp Post",
       "object_handle": 868,
       "kind": "checkpoint",
@@ -27471,7 +27425,7 @@
       "params": {}
     },
     {
-      "id": 455,
+      "id": 457,
       "object": "Active 13",
       "object_handle": 2487,
       "kind": "platform",
@@ -27484,7 +27438,7 @@
       }
     },
     {
-      "id": 456,
+      "id": 458,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27495,7 +27449,7 @@
       "params": {}
     },
     {
-      "id": 457,
+      "id": 459,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27506,7 +27460,7 @@
       "params": {}
     },
     {
-      "id": 458,
+      "id": 460,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27517,7 +27471,7 @@
       "params": {}
     },
     {
-      "id": 459,
+      "id": 461,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27528,7 +27482,7 @@
       "params": {}
     },
     {
-      "id": 460,
+      "id": 462,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27539,7 +27493,7 @@
       "params": {}
     },
     {
-      "id": 461,
+      "id": 463,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27550,7 +27504,7 @@
       "params": {}
     },
     {
-      "id": 462,
+      "id": 464,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27561,7 +27515,7 @@
       "params": {}
     },
     {
-      "id": 463,
+      "id": 465,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27572,7 +27526,7 @@
       "params": {}
     },
     {
-      "id": 464,
+      "id": 466,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27583,7 +27537,7 @@
       "params": {}
     },
     {
-      "id": 465,
+      "id": 467,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27594,7 +27548,7 @@
       "params": {}
     },
     {
-      "id": 466,
+      "id": 468,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27605,7 +27559,7 @@
       "params": {}
     },
     {
-      "id": 467,
+      "id": 469,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27618,7 +27572,7 @@
       }
     },
     {
-      "id": 468,
+      "id": 470,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27631,7 +27585,7 @@
       }
     },
     {
-      "id": 469,
+      "id": 471,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27644,7 +27598,7 @@
       }
     },
     {
-      "id": 470,
+      "id": 472,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27657,7 +27611,7 @@
       }
     },
     {
-      "id": 471,
+      "id": 473,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27668,7 +27622,7 @@
       "params": {}
     },
     {
-      "id": 472,
+      "id": 474,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27679,7 +27633,7 @@
       "params": {}
     },
     {
-      "id": 473,
+      "id": 475,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27690,7 +27644,7 @@
       "params": {}
     },
     {
-      "id": 474,
+      "id": 476,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27701,7 +27655,7 @@
       "params": {}
     },
     {
-      "id": 475,
+      "id": 477,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27712,7 +27666,7 @@
       "params": {}
     },
     {
-      "id": 476,
+      "id": 478,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27725,7 +27679,7 @@
       }
     },
     {
-      "id": 477,
+      "id": 479,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27738,7 +27692,7 @@
       }
     },
     {
-      "id": 478,
+      "id": 480,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27751,7 +27705,7 @@
       }
     },
     {
-      "id": 479,
+      "id": 481,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27764,7 +27718,7 @@
       }
     },
     {
-      "id": 480,
+      "id": 482,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27777,7 +27731,7 @@
       }
     },
     {
-      "id": 481,
+      "id": 483,
       "object": "Active 47",
       "object_handle": 1141,
       "kind": "goal",
@@ -27790,7 +27744,7 @@
       }
     },
     {
-      "id": 482,
+      "id": 484,
       "object": "Active 43",
       "object_handle": 866,
       "kind": "goal",
@@ -27803,7 +27757,7 @@
       }
     },
     {
-      "id": 483,
+      "id": 485,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27814,7 +27768,7 @@
       "params": {}
     },
     {
-      "id": 484,
+      "id": 486,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27825,7 +27779,7 @@
       "params": {}
     },
     {
-      "id": 485,
+      "id": 487,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27836,7 +27790,7 @@
       "params": {}
     },
     {
-      "id": 486,
+      "id": 488,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -27849,7 +27803,7 @@
       }
     },
     {
-      "id": 487,
+      "id": 489,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27860,7 +27814,7 @@
       "params": {}
     },
     {
-      "id": 488,
+      "id": 490,
       "object": "Rotate Hang Position",
       "object_handle": 299,
       "kind": "platform",
@@ -27873,7 +27827,7 @@
       }
     },
     {
-      "id": 489,
+      "id": 491,
       "object": "Activate boss camera min",
       "object_handle": 1099,
       "kind": "trigger",
@@ -27886,7 +27840,7 @@
       }
     },
     {
-      "id": 490,
+      "id": 492,
       "object": "Activate boss camera",
       "object_handle": 1096,
       "kind": "trigger",
@@ -27899,7 +27853,7 @@
       }
     },
     {
-      "id": 491,
+      "id": 493,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27910,7 +27864,7 @@
       "params": {}
     },
     {
-      "id": 492,
+      "id": 494,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -27923,7 +27877,7 @@
       }
     },
     {
-      "id": 493,
+      "id": 495,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -27936,7 +27890,7 @@
       }
     },
     {
-      "id": 494,
+      "id": 496,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27947,7 +27901,7 @@
       "params": {}
     },
     {
-      "id": 495,
+      "id": 497,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27958,7 +27912,7 @@
       "params": {}
     },
     {
-      "id": 496,
+      "id": 498,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -27969,7 +27923,7 @@
       "params": {}
     },
     {
-      "id": 497,
+      "id": 499,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -27982,7 +27936,7 @@
       }
     },
     {
-      "id": 498,
+      "id": 500,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -27995,7 +27949,7 @@
       }
     },
     {
-      "id": 499,
+      "id": 501,
       "object": "switch 2",
       "object_handle": 2000,
       "kind": "trigger",
@@ -28008,7 +27962,7 @@
       }
     },
     {
-      "id": 500,
+      "id": 502,
       "object": "Active object 18",
       "object_handle": 1239,
       "kind": "goal",
@@ -28021,7 +27975,7 @@
       }
     },
     {
-      "id": 501,
+      "id": 503,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28032,7 +27986,7 @@
       "params": {}
     },
     {
-      "id": 502,
+      "id": 504,
       "object": "Active 15",
       "object_handle": 2489,
       "kind": "trigger",
@@ -28045,7 +27999,7 @@
       }
     },
     {
-      "id": 503,
+      "id": 505,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28056,7 +28010,7 @@
       "params": {}
     },
     {
-      "id": 504,
+      "id": 506,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28067,7 +28021,7 @@
       "params": {}
     },
     {
-      "id": 505,
+      "id": 507,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28078,7 +28032,7 @@
       "params": {}
     },
     {
-      "id": 506,
+      "id": 508,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28089,7 +28043,7 @@
       "params": {}
     },
     {
-      "id": 507,
+      "id": 509,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28100,7 +28054,7 @@
       "params": {}
     },
     {
-      "id": 508,
+      "id": 510,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28111,7 +28065,7 @@
       "params": {}
     },
     {
-      "id": 509,
+      "id": 511,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28122,7 +28076,20 @@
       "params": {}
     },
     {
-      "id": 510,
+      "id": 512,
+      "object": "Active 59",
+      "object_handle": 2472,
+      "kind": "trigger",
+      "image": 3578,
+      "x": 10217,
+      "y": 2746,
+      "layer": 1,
+      "params": {
+        "behavior": "crocodile_turn_left"
+      }
+    },
+    {
+      "id": 513,
       "object": "Active 12",
       "object_handle": 2476,
       "kind": "enemy",
@@ -28135,7 +28102,20 @@
       }
     },
     {
-      "id": 511,
+      "id": 514,
+      "object": "Active 61",
+      "object_handle": 2322,
+      "kind": "trigger",
+      "image": 3576,
+      "x": 10369,
+      "y": 2749,
+      "layer": 1,
+      "params": {
+        "behavior": "crocodile_turn_right"
+      }
+    },
+    {
+      "id": 515,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28146,7 +28126,7 @@
       "params": {}
     },
     {
-      "id": 512,
+      "id": 516,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -28159,7 +28139,7 @@
       }
     },
     {
-      "id": 513,
+      "id": 517,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28170,7 +28150,7 @@
       "params": {}
     },
     {
-      "id": 514,
+      "id": 518,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28181,7 +28161,7 @@
       "params": {}
     },
     {
-      "id": 515,
+      "id": 519,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28192,7 +28172,7 @@
       "params": {}
     },
     {
-      "id": 516,
+      "id": 520,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28203,7 +28183,7 @@
       "params": {}
     },
     {
-      "id": 517,
+      "id": 521,
       "object": "switch 2",
       "object_handle": 2000,
       "kind": "trigger",
@@ -28216,7 +28196,7 @@
       }
     },
     {
-      "id": 518,
+      "id": 522,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -28229,7 +28209,7 @@
       }
     },
     {
-      "id": 519,
+      "id": 523,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28240,7 +28220,7 @@
       "params": {}
     },
     {
-      "id": 520,
+      "id": 524,
       "object": "RedSpring_UpRight",
       "object_handle": 409,
       "kind": "spring",
@@ -28254,7 +28234,7 @@
       }
     },
     {
-      "id": 521,
+      "id": 525,
       "object": "LayerChange_Switch",
       "object_handle": 398,
       "kind": "layer_switcher",
@@ -28269,7 +28249,7 @@
       }
     },
     {
-      "id": 522,
+      "id": 526,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28280,7 +28260,7 @@
       "params": {}
     },
     {
-      "id": 523,
+      "id": 527,
       "object": "Monitor_Eggman",
       "object_handle": 431,
       "kind": "monitor",
@@ -28293,7 +28273,7 @@
       }
     },
     {
-      "id": 524,
+      "id": 528,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28304,7 +28284,7 @@
       "params": {}
     },
     {
-      "id": 525,
+      "id": 529,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -28317,7 +28297,7 @@
       }
     },
     {
-      "id": 526,
+      "id": 530,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28328,7 +28308,7 @@
       "params": {}
     },
     {
-      "id": 527,
+      "id": 531,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28339,7 +28319,7 @@
       "params": {}
     },
     {
-      "id": 528,
+      "id": 532,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28350,7 +28330,7 @@
       "params": {}
     },
     {
-      "id": 529,
+      "id": 533,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -28363,7 +28343,7 @@
       }
     },
     {
-      "id": 530,
+      "id": 534,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28374,7 +28354,7 @@
       "params": {}
     },
     {
-      "id": 531,
+      "id": 535,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -28387,7 +28367,7 @@
       }
     },
     {
-      "id": 532,
+      "id": 536,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28398,7 +28378,20 @@
       "params": {}
     },
     {
-      "id": 533,
+      "id": 537,
+      "object": "Active 59",
+      "object_handle": 2472,
+      "kind": "trigger",
+      "image": 3578,
+      "x": 9183,
+      "y": 2806,
+      "layer": 1,
+      "params": {
+        "behavior": "crocodile_turn_left"
+      }
+    },
+    {
+      "id": 538,
       "object": "Active 12",
       "object_handle": 2476,
       "kind": "enemy",
@@ -28411,7 +28404,20 @@
       }
     },
     {
-      "id": 534,
+      "id": 539,
+      "object": "Active 61",
+      "object_handle": 2322,
+      "kind": "trigger",
+      "image": 3576,
+      "x": 9322,
+      "y": 2809,
+      "layer": 1,
+      "params": {
+        "behavior": "crocodile_turn_right"
+      }
+    },
+    {
+      "id": 540,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28422,7 +28428,7 @@
       "params": {}
     },
     {
-      "id": 535,
+      "id": 541,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -28435,7 +28441,7 @@
       }
     },
     {
-      "id": 536,
+      "id": 542,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28446,7 +28452,7 @@
       "params": {}
     },
     {
-      "id": 537,
+      "id": 543,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28457,7 +28463,7 @@
       "params": {}
     },
     {
-      "id": 538,
+      "id": 544,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28468,7 +28474,7 @@
       "params": {}
     },
     {
-      "id": 539,
+      "id": 545,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28479,7 +28485,7 @@
       "params": {}
     },
     {
-      "id": 540,
+      "id": 546,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -28494,7 +28500,7 @@
       }
     },
     {
-      "id": 541,
+      "id": 547,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28505,7 +28511,7 @@
       "params": {}
     },
     {
-      "id": 542,
+      "id": 548,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28516,7 +28522,7 @@
       "params": {}
     },
     {
-      "id": 543,
+      "id": 549,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -28529,7 +28535,7 @@
       }
     },
     {
-      "id": 544,
+      "id": 550,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -28542,7 +28548,7 @@
       }
     },
     {
-      "id": 545,
+      "id": 551,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -28555,7 +28561,7 @@
       }
     },
     {
-      "id": 546,
+      "id": 552,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -28568,7 +28574,7 @@
       }
     },
     {
-      "id": 547,
+      "id": 553,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -28583,7 +28589,7 @@
       }
     },
     {
-      "id": 548,
+      "id": 554,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28594,7 +28600,7 @@
       "params": {}
     },
     {
-      "id": 549,
+      "id": 555,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28605,7 +28611,7 @@
       "params": {}
     },
     {
-      "id": 550,
+      "id": 556,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28616,7 +28622,7 @@
       "params": {}
     },
     {
-      "id": 551,
+      "id": 557,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28627,7 +28633,7 @@
       "params": {}
     },
     {
-      "id": 552,
+      "id": 558,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -28642,7 +28648,7 @@
       }
     },
     {
-      "id": 553,
+      "id": 559,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -28657,7 +28663,7 @@
       }
     },
     {
-      "id": 554,
+      "id": 560,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28668,7 +28674,7 @@
       "params": {}
     },
     {
-      "id": 555,
+      "id": 561,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28679,7 +28685,7 @@
       "params": {}
     },
     {
-      "id": 556,
+      "id": 562,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -28694,7 +28700,7 @@
       }
     },
     {
-      "id": 557,
+      "id": 563,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28705,7 +28711,7 @@
       "params": {}
     },
     {
-      "id": 558,
+      "id": 564,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -28720,7 +28726,7 @@
       }
     },
     {
-      "id": 559,
+      "id": 565,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28731,7 +28737,7 @@
       "params": {}
     },
     {
-      "id": 560,
+      "id": 566,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -28744,7 +28750,7 @@
       }
     },
     {
-      "id": 561,
+      "id": 567,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28755,7 +28761,7 @@
       "params": {}
     },
     {
-      "id": 562,
+      "id": 568,
       "object": "YellowSpring_Up",
       "object_handle": 391,
       "kind": "spring",
@@ -28769,7 +28775,7 @@
       }
     },
     {
-      "id": 563,
+      "id": 569,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28780,7 +28786,7 @@
       "params": {}
     },
     {
-      "id": 564,
+      "id": 570,
       "object": "tubedownbegin 2",
       "object_handle": 2462,
       "kind": "trigger",
@@ -28793,7 +28799,7 @@
       }
     },
     {
-      "id": 565,
+      "id": 571,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28804,7 +28810,7 @@
       "params": {}
     },
     {
-      "id": 566,
+      "id": 572,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28815,7 +28821,7 @@
       "params": {}
     },
     {
-      "id": 567,
+      "id": 573,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28826,7 +28832,7 @@
       "params": {}
     },
     {
-      "id": 568,
+      "id": 574,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28837,7 +28843,7 @@
       "params": {}
     },
     {
-      "id": 569,
+      "id": 575,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -28850,7 +28856,7 @@
       }
     },
     {
-      "id": 570,
+      "id": 576,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28861,7 +28867,7 @@
       "params": {}
     },
     {
-      "id": 571,
+      "id": 577,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -28874,7 +28880,7 @@
       }
     },
     {
-      "id": 572,
+      "id": 578,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -28887,7 +28893,7 @@
       }
     },
     {
-      "id": 573,
+      "id": 579,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -28900,7 +28906,7 @@
       }
     },
     {
-      "id": 574,
+      "id": 580,
       "object": "YellowSpring_Up",
       "object_handle": 391,
       "kind": "spring",
@@ -28914,7 +28920,7 @@
       }
     },
     {
-      "id": 575,
+      "id": 581,
       "object": "Monitor_Eggman",
       "object_handle": 431,
       "kind": "monitor",
@@ -28927,7 +28933,7 @@
       }
     },
     {
-      "id": 576,
+      "id": 582,
       "object": "Rotate Hang Position",
       "object_handle": 299,
       "kind": "platform",
@@ -28940,7 +28946,7 @@
       }
     },
     {
-      "id": 577,
+      "id": 583,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -28953,7 +28959,7 @@
       }
     },
     {
-      "id": 578,
+      "id": 584,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -28966,7 +28972,7 @@
       }
     },
     {
-      "id": 579,
+      "id": 585,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -28979,7 +28985,7 @@
       }
     },
     {
-      "id": 580,
+      "id": 586,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -28990,7 +28996,7 @@
       "params": {}
     },
     {
-      "id": 581,
+      "id": 587,
       "object": "Lamp Post",
       "object_handle": 868,
       "kind": "checkpoint",
@@ -29001,7 +29007,7 @@
       "params": {}
     },
     {
-      "id": 582,
+      "id": 588,
       "object": "switch 2",
       "object_handle": 2000,
       "kind": "trigger",
@@ -29014,7 +29020,7 @@
       }
     },
     {
-      "id": 583,
+      "id": 589,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29025,7 +29031,7 @@
       "params": {}
     },
     {
-      "id": 584,
+      "id": 590,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -29038,7 +29044,7 @@
       }
     },
     {
-      "id": 585,
+      "id": 591,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -29051,7 +29057,7 @@
       }
     },
     {
-      "id": 586,
+      "id": 592,
       "object": "switch 2",
       "object_handle": 2000,
       "kind": "trigger",
@@ -29064,7 +29070,7 @@
       }
     },
     {
-      "id": 587,
+      "id": 593,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -29077,7 +29083,7 @@
       }
     },
     {
-      "id": 588,
+      "id": 594,
       "object": "LayerChange_Switch",
       "object_handle": 398,
       "kind": "layer_switcher",
@@ -29092,7 +29098,7 @@
       }
     },
     {
-      "id": 589,
+      "id": 595,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -29105,7 +29111,7 @@
       }
     },
     {
-      "id": 590,
+      "id": 596,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29118,7 +29124,7 @@
       }
     },
     {
-      "id": 591,
+      "id": 597,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29131,7 +29137,7 @@
       }
     },
     {
-      "id": 592,
+      "id": 598,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29144,7 +29150,7 @@
       }
     },
     {
-      "id": 593,
+      "id": 599,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29155,7 +29161,7 @@
       "params": {}
     },
     {
-      "id": 594,
+      "id": 600,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29166,7 +29172,7 @@
       "params": {}
     },
     {
-      "id": 595,
+      "id": 601,
       "object": "Active 14",
       "object_handle": 2397,
       "kind": "platform",
@@ -29179,7 +29185,7 @@
       }
     },
     {
-      "id": 596,
+      "id": 602,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29190,7 +29196,7 @@
       "params": {}
     },
     {
-      "id": 597,
+      "id": 603,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29201,7 +29207,7 @@
       "params": {}
     },
     {
-      "id": 598,
+      "id": 604,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29212,7 +29218,7 @@
       "params": {}
     },
     {
-      "id": 599,
+      "id": 605,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29223,7 +29229,7 @@
       "params": {}
     },
     {
-      "id": 600,
+      "id": 606,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29234,7 +29240,7 @@
       "params": {}
     },
     {
-      "id": 601,
+      "id": 607,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29245,7 +29251,7 @@
       "params": {}
     },
     {
-      "id": 602,
+      "id": 608,
       "object": "Active 68",
       "object_handle": 2495,
       "kind": "platform",
@@ -29258,7 +29264,7 @@
       }
     },
     {
-      "id": 603,
+      "id": 609,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29269,7 +29275,7 @@
       "params": {}
     },
     {
-      "id": 604,
+      "id": 610,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29280,7 +29286,7 @@
       "params": {}
     },
     {
-      "id": 605,
+      "id": 611,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29291,7 +29297,7 @@
       "params": {}
     },
     {
-      "id": 606,
+      "id": 612,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -29304,7 +29310,7 @@
       }
     },
     {
-      "id": 607,
+      "id": 613,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -29317,7 +29323,7 @@
       }
     },
     {
-      "id": 608,
+      "id": 614,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -29330,7 +29336,7 @@
       }
     },
     {
-      "id": 609,
+      "id": 615,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -29343,7 +29349,7 @@
       }
     },
     {
-      "id": 610,
+      "id": 616,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -29356,7 +29362,7 @@
       }
     },
     {
-      "id": 611,
+      "id": 617,
       "object": "moskito",
       "object_handle": 2301,
       "kind": "enemy",
@@ -29369,7 +29375,7 @@
       }
     },
     {
-      "id": 612,
+      "id": 618,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -29384,7 +29390,7 @@
       }
     },
     {
-      "id": 613,
+      "id": 619,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -29399,7 +29405,7 @@
       }
     },
     {
-      "id": 614,
+      "id": 620,
       "object": "Hazard_Spikes_Up 3",
       "object_handle": 408,
       "kind": "spikes",
@@ -29412,7 +29418,7 @@
       }
     },
     {
-      "id": 615,
+      "id": 621,
       "object": "Active 15",
       "object_handle": 2489,
       "kind": "trigger",
@@ -29425,7 +29431,7 @@
       }
     },
     {
-      "id": 616,
+      "id": 622,
       "object": "Active 53",
       "object_handle": 1526,
       "kind": "scenery",
@@ -29436,7 +29442,7 @@
       "params": {}
     },
     {
-      "id": 617,
+      "id": 623,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29449,7 +29455,7 @@
       }
     },
     {
-      "id": 618,
+      "id": 624,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29462,7 +29468,7 @@
       }
     },
     {
-      "id": 619,
+      "id": 625,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29475,7 +29481,7 @@
       }
     },
     {
-      "id": 620,
+      "id": 626,
       "object": "Quicksand",
       "object_handle": 2460,
       "kind": "hazard",
@@ -29488,7 +29494,7 @@
       }
     },
     {
-      "id": 621,
+      "id": 627,
       "object": "Quicksand",
       "object_handle": 2460,
       "kind": "hazard",
@@ -29501,7 +29507,7 @@
       }
     },
     {
-      "id": 622,
+      "id": 628,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29514,7 +29520,7 @@
       }
     },
     {
-      "id": 623,
+      "id": 629,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29527,7 +29533,7 @@
       }
     },
     {
-      "id": 624,
+      "id": 630,
       "object": "Quicksand",
       "object_handle": 2460,
       "kind": "hazard",
@@ -29540,7 +29546,7 @@
       }
     },
     {
-      "id": 625,
+      "id": 631,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29553,7 +29559,7 @@
       }
     },
     {
-      "id": 626,
+      "id": 632,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29566,7 +29572,7 @@
       }
     },
     {
-      "id": 627,
+      "id": 633,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29579,7 +29585,7 @@
       }
     },
     {
-      "id": 628,
+      "id": 634,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29592,7 +29598,7 @@
       }
     },
     {
-      "id": 629,
+      "id": 635,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29605,7 +29611,7 @@
       }
     },
     {
-      "id": 630,
+      "id": 636,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29618,7 +29624,7 @@
       }
     },
     {
-      "id": 631,
+      "id": 637,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29631,7 +29637,7 @@
       }
     },
     {
-      "id": 632,
+      "id": 638,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29644,7 +29650,7 @@
       }
     },
     {
-      "id": 633,
+      "id": 639,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29657,7 +29663,7 @@
       }
     },
     {
-      "id": 634,
+      "id": 640,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29670,7 +29676,7 @@
       }
     },
     {
-      "id": 635,
+      "id": 641,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29683,7 +29689,7 @@
       }
     },
     {
-      "id": 636,
+      "id": 642,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29696,7 +29702,7 @@
       }
     },
     {
-      "id": 637,
+      "id": 643,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29709,7 +29715,7 @@
       }
     },
     {
-      "id": 638,
+      "id": 644,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29722,7 +29728,7 @@
       }
     },
     {
-      "id": 639,
+      "id": 645,
       "object": "uppipecover",
       "object_handle": 2382,
       "kind": "scenery",
@@ -29735,7 +29741,7 @@
       }
     },
     {
-      "id": 640,
+      "id": 646,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29748,7 +29754,7 @@
       }
     },
     {
-      "id": 641,
+      "id": 647,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29761,7 +29767,7 @@
       }
     },
     {
-      "id": 642,
+      "id": 648,
       "object": "downpipecover",
       "object_handle": 2438,
       "kind": "scenery",
@@ -29774,7 +29780,7 @@
       }
     },
     {
-      "id": 643,
+      "id": 649,
       "object": "Quicksand",
       "object_handle": 2460,
       "kind": "hazard",
@@ -29787,7 +29793,7 @@
       }
     },
     {
-      "id": 644,
+      "id": 650,
       "object": "Quicksand",
       "object_handle": 2460,
       "kind": "hazard",
@@ -29800,7 +29806,7 @@
       }
     },
     {
-      "id": 645,
+      "id": 651,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29813,7 +29819,7 @@
       }
     },
     {
-      "id": 646,
+      "id": 652,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29826,7 +29832,7 @@
       }
     },
     {
-      "id": 647,
+      "id": 653,
       "object": "Oil Ocean",
       "object_handle": 2529,
       "kind": "hazard",
@@ -29839,7 +29845,7 @@
       }
     },
     {
-      "id": 648,
+      "id": 654,
       "object": "Quicksand",
       "object_handle": 2460,
       "kind": "hazard",
@@ -29852,7 +29858,7 @@
       }
     },
     {
-      "id": 649,
+      "id": 655,
       "object": "Lamp Post",
       "object_handle": 868,
       "kind": "checkpoint",
@@ -29863,7 +29869,7 @@
       "params": {}
     },
     {
-      "id": 650,
+      "id": 656,
       "object": "LayerChange_Switch",
       "object_handle": 398,
       "kind": "layer_switcher",
@@ -29878,7 +29884,7 @@
       }
     },
     {
-      "id": 651,
+      "id": 657,
       "object": "LayerChange_To0",
       "object_handle": 400,
       "kind": "layer_switcher",
@@ -29893,7 +29899,7 @@
       }
     },
     {
-      "id": 652,
+      "id": 658,
       "object": "LayerChange_To1",
       "object_handle": 405,
       "kind": "layer_switcher",
@@ -29908,7 +29914,7 @@
       }
     },
     {
-      "id": 653,
+      "id": 659,
       "object": "Monitor_10Rings 2",
       "object_handle": 412,
       "kind": "monitor",
@@ -29921,7 +29927,7 @@
       }
     },
     {
-      "id": 654,
+      "id": 660,
       "object": "Monitor_Shield",
       "object_handle": 425,
       "kind": "monitor",
@@ -29934,7 +29940,7 @@
       }
     },
     {
-      "id": 655,
+      "id": 661,
       "object": "Monitor_FlameShield",
       "object_handle": 393,
       "kind": "monitor",
@@ -29947,7 +29953,7 @@
       }
     },
     {
-      "id": 656,
+      "id": 662,
       "object": "Object_Ring",
       "object_handle": 411,
       "kind": "ring",
@@ -29958,7 +29964,7 @@
       "params": {}
     },
     {
-      "id": 657,
+      "id": 663,
       "object": "Monitor_LightingShield 2",
       "object_handle": 402,
       "kind": "monitor",
@@ -29971,7 +29977,7 @@
       }
     },
     {
-      "id": 658,
+      "id": 664,
       "object": "RedSpring_Down",
       "object_handle": 426,
       "kind": "spring",
@@ -29985,7 +29991,7 @@
       }
     },
     {
-      "id": 659,
+      "id": 665,
       "object": "YellowSpring_Down",
       "object_handle": 414,
       "kind": "spring",
@@ -29999,7 +30005,7 @@
       }
     },
     {
-      "id": 660,
+      "id": 666,
       "object": "Monitor_AquaShield",
       "object_handle": 415,
       "kind": "monitor",
@@ -30012,7 +30018,7 @@
       }
     },
     {
-      "id": 661,
+      "id": 667,
       "object": "RedSpring_Left",
       "object_handle": 386,
       "kind": "spring",
@@ -30026,7 +30032,7 @@
       }
     },
     {
-      "id": 662,
+      "id": 668,
       "object": "YellowSpring_Left",
       "object_handle": 420,
       "kind": "spring",
@@ -30040,7 +30046,7 @@
       }
     },
     {
-      "id": 663,
+      "id": 669,
       "object": "YellowSpring_Right",
       "object_handle": 429,
       "kind": "spring",
@@ -30054,7 +30060,7 @@
       }
     },
     {
-      "id": 664,
+      "id": 670,
       "object": "Monitor_Invincibility 2",
       "object_handle": 430,
       "kind": "monitor",
@@ -30067,7 +30073,7 @@
       }
     },
     {
-      "id": 665,
+      "id": 671,
       "object": "RedSpring_Right",
       "object_handle": 230,
       "kind": "spring",
@@ -30081,7 +30087,7 @@
       }
     },
     {
-      "id": 666,
+      "id": 672,
       "object": "Monitor_SpeedSneakers 2",
       "object_handle": 436,
       "kind": "monitor",
@@ -30094,7 +30100,7 @@
       }
     },
     {
-      "id": 667,
+      "id": 673,
       "object": "RedSpring_Up 2",
       "object_handle": 399,
       "kind": "spring",
@@ -30108,7 +30114,7 @@
       }
     },
     {
-      "id": 668,
+      "id": 674,
       "object": "YellowSpring_Up",
       "object_handle": 391,
       "kind": "spring",
@@ -30122,7 +30128,7 @@
       }
     },
     {
-      "id": 669,
+      "id": 675,
       "object": "YellowSpring_UpLeft 2",
       "object_handle": 267,
       "kind": "spring",
@@ -30136,7 +30142,7 @@
       }
     },
     {
-      "id": 670,
+      "id": 676,
       "object": "Monitor_1up 2",
       "object_handle": 447,
       "kind": "monitor",
@@ -30149,7 +30155,7 @@
       }
     },
     {
-      "id": 671,
+      "id": 677,
       "object": "RedSpring_UpLeft 2",
       "object_handle": 403,
       "kind": "spring",
@@ -30163,7 +30169,7 @@
       }
     },
     {
-      "id": 672,
+      "id": 678,
       "object": "YellowSpring_UpRight 2",
       "object_handle": 401,
       "kind": "spring",
@@ -30177,7 +30183,7 @@
       }
     },
     {
-      "id": 673,
+      "id": 679,
       "object": "Monitor_Eggman",
       "object_handle": 431,
       "kind": "monitor",
@@ -30190,7 +30196,7 @@
       }
     },
     {
-      "id": 674,
+      "id": 680,
       "object": "RedSpring_UpRight",
       "object_handle": 409,
       "kind": "spring",
@@ -30204,7 +30210,7 @@
       }
     },
     {
-      "id": 675,
+      "id": 681,
       "object": "Monitor_SuperForm",
       "object_handle": 437,
       "kind": "monitor",
@@ -30217,7 +30223,7 @@
       }
     },
     {
-      "id": 676,
+      "id": 682,
       "object": "General_Water",
       "object_handle": 2361,
       "kind": "water",
@@ -30230,7 +30236,7 @@
       }
     },
     {
-      "id": 677,
+      "id": 683,
       "object": "General_Water_Horizon",
       "object_handle": 2378,
       "kind": "water",
@@ -30243,7 +30249,7 @@
       }
     },
     {
-      "id": 678,
+      "id": 684,
       "object": "Hazard_Spikes_Down",
       "object_handle": 480,
       "kind": "spikes",
@@ -30256,7 +30262,7 @@
       }
     },
     {
-      "id": 679,
+      "id": 685,
       "object": "Hazard_Spikes_Left",
       "object_handle": 485,
       "kind": "spikes",
@@ -30269,7 +30275,7 @@
       }
     },
     {
-      "id": 680,
+      "id": 686,
       "object": "Hazard_Spikes_Right",
       "object_handle": 493,
       "kind": "spikes",
@@ -30282,7 +30288,7 @@
       }
     },
     {
-      "id": 681,
+      "id": 687,
       "object": "Hazard_Spikes_Up",
       "object_handle": 454,
       "kind": "spikes",
@@ -30295,7 +30301,7 @@
       }
     },
     {
-      "id": 682,
+      "id": 688,
       "object": "HazardEnemy_Test",
       "object_handle": 389,
       "kind": "enemy",

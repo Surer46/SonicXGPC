@@ -1,5 +1,5 @@
 extends ZoneObject
-## Base común de los badniks de Wood Works (A474).
+## Base común de los badniks de zona (A474, A637).
 ##
 ## Centraliza la búsqueda del jugador vivo más cercano, el estado muerto y su
 ## descarga/reaparición, la comprobación de ataque (con `Badnik.player_attacks`)
@@ -14,11 +14,13 @@ func mark_obj_gone(camera_x: int, view_width := C_OBJ.OBJ_GONE_BASE_WIDTH) -> vo
 	if dead:
 		if not _has_active_parts():
 			loaded = false
+		else:
+			update_near_view(camera_x, view_width)
 		return
 	super.mark_obj_gone(camera_x, view_width)
 
 
-## true mientras queden restos, chispas o burbujas activos tras morir.
+## true mientras queden restos, chispas, proyectiles o burbujas activos tras morir.
 func _has_active_parts() -> bool:
 	return false
 

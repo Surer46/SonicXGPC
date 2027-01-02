@@ -1,4 +1,4 @@
-extends "res://levels/wood_works/common/objects/zone_badnik.gd"
+extends "res://engine/simulation/objects/badniks/zone_badnik.gd"
 ## Badnik `sawfly` con su sierra `tinysaw` propia (A448; A1 #1628-#1645,
 ## A2 #1805-#1822). Guía: docs/eventos/wood-works-jefes.md §1.
 ##

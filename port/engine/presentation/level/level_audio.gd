@@ -42,6 +42,8 @@ static func request_effects(frame: int) -> void:
 			var looped := SampleNames.LOOPED.has(str(entry.get("nombre", "")))
 			AudioCatalog.preload_stream_async(str(entry["id"]), looped)
 			break
+	if AudioCatalog.find_id(SampleNames.DEMO_BOOST) != "":
+		AudioCatalog.preload_stream_async(SampleNames.DEMO_BOOST, false)
 
 
 func attach(level: Level, audio: GameAudio = null) -> void:

@@ -33,6 +33,9 @@ const PARALLAX := preload("res://levels/desert_dash/common/desert_dash_parallax.
 const COMMON_OBJECTS: Array[Script] = [
 	preload("res://levels/desert_dash/common/objects/oil_pool.gd"),
 	preload("res://levels/desert_dash/common/objects/oil_tube.gd"),
+	preload("res://levels/desert_dash/common/objects/mosquito.gd"),
+	preload("res://levels/desert_dash/common/objects/robo_wasp.gd"),
+	preload("res://levels/desert_dash/common/objects/crocodile.gd"),
 ]
 
 ## Al cargarse el script, LevelParallax conoce el perfil de los dos actos.
