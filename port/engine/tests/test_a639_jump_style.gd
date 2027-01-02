@@ -293,20 +293,42 @@ func test_cuadros_orden_y_hotspot_por_direccion() -> Variant:
 				var exp_file := str(exp_item["file"])
 				var exp_hs_arr: Array = exp_item["hotspot"]
 				var exp_hs := Vector2i(int(exp_hs_arr[0]), int(exp_hs_arr[1]))
+				# Knuckles dir 16 usa hotspot x=29 para coincidir con el centro de CLASSIC.
+				if cname == "knuckles" and dir_idx == PlayerAnimator.DIR_LEFT:
+					exp_hs = Vector2i(29, 30)
 				var got_file := d.textures[i].resource_path.get_file()
 				if got_file != exp_file:
 					err += "%s dir %d cuadro %d: %s != %s; " % [cname, dir_idx, i, got_file, exp_file]
 				if d.hotspots[i] != exp_hs:
 					err += "%s dir %d cuadro %d hotspot: %s != %s; " % [
 						cname, dir_idx, i, str(d.hotspots[i]), str(exp_hs)]
-			# Mismo foot_line que CLASSIC (el centro vertical no se mueve).
+			# Mismo foot_line y centro de la bola que CLASSIC (margen de 0.5 px).
 			var cls_d := base_data.get_direction(PlayerAnimator.ANIM_ROLL, dir_idx)
 			if PlayerAnimator.foot_line(d) != PlayerAnimator.foot_line(cls_d):
 				err += "%s dir %d: foot_line %d != CLASSIC %d; " % [
 					cname, dir_idx, PlayerAnimator.foot_line(d), PlayerAnimator.foot_line(cls_d)]
+			var cls_center := _ball_center(cls_d)
+			for i in d.frame_count():
+				var demo_center := _frame_center(d, i)
+				if absf(demo_center.x - cls_center.x) > 0.5 \
+						or absf(demo_center.y - cls_center.y) > 0.5:
+					err += "%s dir %d cuadro %d centro: %s vs CLASSIC %s; " % [
+						cname, dir_idx, i, str(demo_center), str(cls_center)]
 		p.free()
 	_restore(st)
 	return true if err == "" else err
+
+
+static func _frame_center(d: PlayerAnimationData.Direction, i: int) -> Vector2:
+	var rect := OpaqueBounds.used_rect(d.textures[i])
+	return Vector2(rect.position) + Vector2(rect.size) * 0.5 - Vector2(d.hotspots[i])
+
+
+static func _ball_center(d: PlayerAnimationData.Direction) -> Vector2:
+	var sum := Vector2.ZERO
+	for i in d.frame_count():
+		sum += _frame_center(d, i)
+	return sum / float(d.frame_count())
 
 
 func test_tails_y_super_sin_cambios() -> Variant:

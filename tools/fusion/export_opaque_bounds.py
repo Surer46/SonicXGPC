@@ -27,6 +27,7 @@ OUTPUT_NAME = "assets/opaque_bounds.json"
 
 SHARED_DIR = "assets/final_fall"
 REMAKE_DIR = "assets/sprites_remake"
+JUMP_DIR = "assets/jump_style"
 
 # Objects of animations.json (PlayerArt and SuperSkin), plus the Spin Dash dust,
 # whose foot line PlayerEffects also measures.
@@ -84,7 +85,8 @@ def bottom_rows(alpha: Image.Image, rect: list[int]) -> list[int]:
 def build(port_dir: Path) -> str:
     images, board = shared_images(port_dir)
     remake = {f"{REMAKE_DIR}/{p.name}" for p in (port_dir / REMAKE_DIR).glob("*.png")}
-    images |= remake
+    jump = {f"{JUMP_DIR}/{p.name}" for p in (port_dir / JUMP_DIR).glob("*.png")}
+    images |= remake | jump
     board |= remake
     rects: dict[str, list[int]] = {}
     bottoms: dict[str, list[int]] = {}

@@ -33,6 +33,11 @@ func _directions() -> Array:
 	var remake := SpriteReplacements.new()
 	remake.load_for(PlayerArt.SONIC_HANDLE, PlayerAnimationData.for_object(PlayerArt.SONIC_HANDLE),
 			SpriteReplacements.SETTING_SPRITES)
+	remake.load_for(PlayerArt.SONIC_HANDLE, PlayerAnimationData.for_object(PlayerArt.SONIC_HANDLE),
+			SpriteReplacements.SETTING_JUMP)
+	remake.load_for(PlayerArt.KNUCKLES_HANDLE,
+			PlayerAnimationData.for_object(PlayerArt.KNUCKLES_HANDLE),
+			SpriteReplacements.SETTING_JUMP)
 	for variants: Array in remake._loaded.values():
 		for item: Dictionary in variants:
 			result.append(item["dir"])

@@ -113,7 +113,7 @@ const ENTRIES: Array[Dictionary] = [
 			"knuckles_1547.png", "knuckles_1548.png", "knuckles_1547.png", "knuckles_1549.png",
 			"knuckles_1547.png", "knuckles_1550.png", "knuckles_1547.png", "knuckles_1551.png",
 		],
-		"hotspot": Vector2i(30, 30),
+		"hotspot": Vector2i(29, 30),
 	},
 ]
 
