@@ -199,6 +199,8 @@ static func build_tabs(
 					{"id": "background_style", "label": "PEAK PANIC BG", "type": "cycle"})
 		game_rows.append(
 				{"id": "sprite_style", "label": "SPRITES", "type": "cycle"})
+		game_rows.append(
+				{"id": "jump_style", "label": "JUMP STYLE", "type": "cycle"})
 	game_rows.append_array([
 		{"id": "music_volume", "label": "MUSIC", "type": "cycle"},
 		{"id": "sfx_volume", "label": "SFX", "type": "cycle"},

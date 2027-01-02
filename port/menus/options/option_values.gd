@@ -66,6 +66,8 @@ static func label(s: UserSettings, row_id: String) -> String:
 			return "REMAKE" if s.background_style == UserSettings.BackgroundStyle.REMAKE else "ORIGINAL"
 		"sprite_style":
 			return "REMAKE" if s.sprite_style == UserSettings.SpriteStyle.REMAKE else "CLASSIC"
+		"jump_style":
+			return "DEMO" if s.jump_style == UserSettings.JumpStyle.DEMO else "CLASSIC"
 		"animation":
 			return "CLASSIC" if s.animation == UserSettings.AnimationStyle.CLASSIC else "SMOOTH"
 		"music_volume":
@@ -194,6 +196,12 @@ static func change(s: UserSettings, row_id: String, delta: int, confirm: bool) -
 				UserSettings.SpriteStyle.REMAKE
 				if s.sprite_style == UserSettings.SpriteStyle.CLASSIC
 				else UserSettings.SpriteStyle.CLASSIC
+			)
+		"jump_style":
+			s.jump_style = (
+				UserSettings.JumpStyle.DEMO
+				if s.jump_style == UserSettings.JumpStyle.CLASSIC
+				else UserSettings.JumpStyle.CLASSIC
 			)
 		"animation":
 			s.animation = (

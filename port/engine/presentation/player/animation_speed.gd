@@ -47,6 +47,10 @@ const PACED_ANIMS: Array[int] = [PlayerAnimator.ANIM_WALK, PlayerAnimator.ANIM_R
 ## (animación 2) tiene las que traiga el JSON. El ciclo completo dura lo mismo:
 ## 4 imágenes de Sonic 3 por la espera de sonic3_ticks.
 const PACE_RUN_CYCLE_IMAGES := 4
+## La bola clásica (Sonic 2 / original) tiene 8 imágenes por vuelta. Cuando una
+## sustitución trae otro número (p. ej. Sonic demo 2007: 12), la vuelta dura lo
+## mismo que con 8 imágenes.
+const PACE_ROLL_CYCLE_IMAGES := 8
 
 
 ## Int(B) del original: |gsp| en píxeles por tick (entero).
@@ -98,6 +102,19 @@ static func run_speed(p: Player, data_speed: int, frame_count: int) -> int:
 	var classic_speed := clampi(anim_speed(p, PlayerAnimator.ANIM_RUN, data_speed), 0,
 			PlayerAnimator.SPEED_MAX)
 	return maxi(speed, classic_speed)
+
+
+## Paso racional (numerador, denominador) para ANIM_ROLL cuando frame_count
+## difiere de PACE_ROLL_CYCLE_IMAGES (p. ej. 12 cuadros en vez de 8): mantiene
+## la misma duración de vuelta que con 8 imágenes a cualquier velocidad.
+static func roll_step(p: Player, data_speed: int, frame_count: int) -> Vector2i:
+	var ticks := anim_ticks(p, PlayerAnimator.ANIM_ROLL, data_speed)
+	if ticks > 0:
+		return Vector2i(frame_count, PACE_ROLL_CYCLE_IMAGES * ticks)
+	var classic_speed := clampi(anim_speed(p, PlayerAnimator.ANIM_ROLL, data_speed), 0,
+			PlayerAnimator.SPEED_MAX)
+	return Vector2i(classic_speed * frame_count,
+			PlayerAnimator.FRAME_STEP * PACE_ROLL_CYCLE_IMAGES)
 
 
 ## Regla de Zuy (A31b): nunca más lento que el original. Devuelve formula si
