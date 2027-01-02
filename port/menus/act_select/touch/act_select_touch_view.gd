@@ -19,7 +19,13 @@ signal back_requested
 signal act_stepped(delta: int)
 signal zone_stepped(delta: int)
 signal cursor_moved
+## Pestañas de sección (A618).
+signal section_selected(index: int)
 
+const TAB_HEIGHT := 26
+const TAB_MAX_WIDTH := 100
+const TAB_GAP := 2
+const FIGURE_SCALE := 2.0
 const LABEL_LOCKED := "LOCKED"
 const LABEL_DEV := "DEV"
 
@@ -74,6 +80,13 @@ var show_cursor := false:
 		_refresh()
 ## El cursor del mando está en la columna de personajes.
 var _chars_focus := false
+## El cursor del mando está en las pestañas.
+var _tabs_focus := false
+var _sections_enabled := false
+var _section := 0
+var _tabs_root: Node2D = null
+## Por sección: {plate, label}.
+var _tab_items: Array[Dictionary] = []
 
 var _zones: Array[Dictionary] = []
 var _selected_zone: int = 0
@@ -133,6 +146,7 @@ func _init() -> void:
 	_plates_root = Node2D.new()
 	_plates_root.name = "ActPlates"
 	add_child(_plates_root)
+	_build_tabs()
 	_dots = TouchDots.new()
 	_dots.name = "Dots"
 	add_child(_dots)
@@ -141,6 +155,13 @@ func _init() -> void:
 	_back.set_radius(BACK_RADIUS)
 	_back.set_icon("volver")
 	add_child(_back)
+
+
+## Antes de set_state(). Sin secciones (publicación) no hay pestañas.
+func set_sections(enabled: bool, selected: int) -> void:
+	_sections_enabled = enabled
+	_section = selected
+	_tabs_root.visible = enabled
 
 
 func set_state(
@@ -194,8 +215,13 @@ func handle_pad(event: InputEvent) -> bool:
 	var accept := UiInput.is_accept(event)
 	if vertical == 0 and horizontal == 0 and not accept:
 		return false
-	if _chars_focus:
-		if vertical != 0:
+	if _tabs_focus:
+		_pad_tabs(horizontal, vertical > 0 or accept)
+	elif _chars_focus:
+		# Subir desde el primer personaje lleva a las pestañas.
+		if vertical < 0 and _sections_enabled and _selected_char == 0:
+			_set_tabs_focus(true)
+		elif vertical != 0:
 			_pad_character(vertical)
 		elif horizontal > 0 or accept:
 			_set_chars_focus(false)
@@ -208,6 +234,22 @@ func handle_pad(event: InputEvent) -> bool:
 	else:
 		act_stepped.emit(horizontal)
 	return true
+
+
+## Izquierda y derecha cambian de sección; abajo o aceptar vuelven a los
+## personajes.
+func _pad_tabs(horizontal: int, leave: bool) -> void:
+	if horizontal != 0:
+		section_selected.emit(posmod(_section + horizontal, _tab_items.size()))
+	elif leave:
+		_set_tabs_focus(false)
+
+
+func _set_tabs_focus(value: bool) -> void:
+	_tabs_focus = value
+	_chars_focus = not value
+	_refresh()
+	cursor_moved.emit()
 
 
 func _set_chars_focus(value: bool) -> void:
@@ -275,6 +317,14 @@ func char_count() -> int:
 	return _char_items.size()
 
 
+func tab_plate(index: int) -> TouchPlate:
+	return _tab_items[index]["plate"]
+
+
+func tabs_visible() -> bool:
+	return _tabs_root.visible
+
+
 func title_node() -> TouchTitle:
 	return _title
 
@@ -299,6 +349,9 @@ func occupied_rects() -> Array[Rect2]:
 		var medal: TouchMedal = item["medal"]
 		if medal.visible:
 			out.append(_placed(medal))
+	if _tabs_root.visible:
+		for item in _tab_items:
+			out.append(_placed(item["plate"]))
 	if _title.visible:
 		out.append(_placed(_title))
 	for item in _act_items:
@@ -343,7 +396,11 @@ func _rebuild_zones() -> void:
 		var id := str(zone.get("id", ""))
 		var medal := TouchMedal.new()
 		medal.name = "Zone_%s" % id
-		medal.set_image(MenuTextures.load_cached(str(zone.get("miniatura", "")), _thumb_cache))
+		var image := MenuTextures.load_cached(str(zone.get("miniatura", "")), _thumb_cache)
+		if bool(zone.get("figura", false)) and image != null:
+			medal.set_figure(image, -image.get_size() * FIGURE_SCALE * 0.5, FIGURE_SCALE)
+		else:
+			medal.set_image(image)
 		_medals_root.add_child(medal)
 
 		var state_label := UiText.new()
@@ -478,6 +535,9 @@ func _apply_layout() -> void:
 	_title.position = Vector2(_content_cx, title_y)
 
 	var top_limit := _header_bottom + HEADER_GAP
+	if _sections_enabled:
+		_layout_tabs(top_limit)
+		top_limit += TAB_HEIGHT + HEADER_GAP
 	var bottom_limit := title_y - TITLE_GAP_ABOVE_PLATES
 	var avail_h := maxi(bottom_limit - top_limit, 2 * MIN_SIDE_RADIUS)
 	@warning_ignore("integer_division")
@@ -506,6 +566,50 @@ func _apply_layout() -> void:
 		Vector2(_view.x, _center.y + RIBBON_RIGHT_Y),
 	]))
 	_refresh()
+
+
+func _build_tabs() -> void:
+	_tabs_root = Node2D.new()
+	_tabs_root.name = "SectionTabs"
+	_tabs_root.visible = false
+	add_child(_tabs_root)
+	for i in ActSelectSections.LABELS.size():
+		var plate := TouchPlate.new()
+		plate.name = "Tab_%d" % i
+		_tabs_root.add_child(plate)
+		var label := ActSelectSections.add_label(plate, i as ActSelectSections.Section)
+		_tab_items.append({"plate": plate, "label": label})
+
+
+## Arriba, a la derecha de la columna de personajes.
+func _layout_tabs(top: int) -> void:
+	var count := _tab_items.size()
+	var left := _char_col_right
+	var room := _safe.end.x - EDGE_MARGIN - left
+	@warning_ignore("integer_division")
+	var width := (mini(TAB_MAX_WIDTH, (room - (count - 1) * TAB_GAP) / count) / 4) * 4
+	var total := count * width + (count - 1) * TAB_GAP
+	@warning_ignore("integer_division")
+	var start := clampi(_content_cx - total / 2, left, _safe.end.x - EDGE_MARGIN - total)
+	for i in count:
+		var plate: TouchPlate = _tab_items[i]["plate"]
+		plate.set_size(width, TAB_HEIGHT)
+		plate.position = Vector2(start + i * (width + TAB_GAP), top)
+
+
+func _refresh_tabs() -> void:
+	for i in _tab_items.size():
+		var plate: TouchPlate = _tab_items[i]["plate"]
+		var chosen := i == _section
+		plate.set_state(TouchPlate.State.SELECTED if chosen else TouchPlate.State.NORMAL)
+		# Con el cursor en las pestañas, la elegida se ve además hundida.
+		if plate != _pressed_piece:
+			plate.set_pressed(show_cursor and _tabs_focus and chosen)
+		var label: Array[UiText] = _tab_items[i]["label"]
+		var box := plate.logical_rect().size
+		ActSelectSections.place_label(label, Vector2.ZERO, box)
+		for line in label:
+			line.selected = chosen
 
 
 func _sync_motion(snap: bool = false) -> void:
@@ -543,6 +647,7 @@ func _refresh() -> void:
 		else:
 			state_label.visible = false
 
+	_refresh_tabs()
 	_refresh_characters()
 	_refresh_act_plates()
 
@@ -686,6 +791,10 @@ func _locked_badge_for_zone(zone_idx: int) -> String:
 func _piece_at(pos: Vector2) -> TouchPiece:
 	if _back.visible and _back.hit_rect().has_point(pos):
 		return _back
+	for item in _tab_items:
+		var tab: TouchPlate = item["plate"]
+		if _tabs_root.visible and tab.hit_rect().has_point(pos):
+			return tab
 	for item in _char_items:
 		var medal: TouchMedal = item["medal"]
 		if medal.visible and medal.hit_rect().has_point(pos):
@@ -723,6 +832,10 @@ func _on_tapped(pos: Vector2) -> void:
 		back_tapped.emit()
 		_blink.start([_back], func() -> void: back_requested.emit())
 		return
+	for i in _tab_items.size():
+		if _tab_items[i]["plate"] == piece:
+			section_selected.emit(i)
+			return
 	for i in _char_items.size():
 		if _char_items[i]["medal"] == piece:
 			if bool(_characters[i].get("jugable", false)):

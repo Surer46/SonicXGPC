@@ -5,6 +5,7 @@ extends RefCounted
 const A97 := preload("res://engine/tests/test_a97_act_select_completo.gd")
 const A176 := preload("res://engine/tests/test_a176_sonido_menus.gd")
 
+const SECTION := ActSelectScreen.PickStep.SECTION
 const CHARACTER := ActSelectScreen.PickStep.CHARACTER
 const ACT := ActSelectScreen.PickStep.ACT
 
@@ -125,7 +126,8 @@ func test_recorrido_con_teclado() -> Variant:
 		err += "atrás en el paso acto salió al menú; "
 	err += _send(scr, key.call(KEY_ENTER), "aceptar confirma", ACT, "ding_fix")
 	err += _send(scr, key.call(KEY_ESCAPE), "atrás otra vez", CHARACTER, "ding_fix")
-	err += _send(scr, key.call(KEY_ESCAPE), "atrás al menú", CHARACTER, "ding_fix")
+	err += _send(scr, key.call(KEY_ESCAPE), "atrás a la sección", SECTION, "ding_fix")
+	err += _send(scr, key.call(KEY_ESCAPE), "atrás al menú", SECTION, "ding_fix")
 	if requested != [MenuRoutes.MAIN_MENU_SCENE]:
 		err += "atrás en el paso personaje no volvió al menú: %s; " % str(requested)
 	scr.free()
@@ -151,7 +153,8 @@ func test_recorrido_con_mando() -> Variant:
 	if scr.selected_character_id() != "tails" or not requested.is_empty():
 		err += "mando: personaje %s, pedidas %s; " % [scr.selected_character_id(), str(requested)]
 	err += _send(scr, pad.call(JOY_BUTTON_B), "B al personaje", CHARACTER, "ding_fix")
-	err += _send(scr, pad.call(JOY_BUTTON_B), "B al menú", CHARACTER, "ding_fix")
+	err += _send(scr, pad.call(JOY_BUTTON_B), "B a la sección", SECTION, "ding_fix")
+	err += _send(scr, pad.call(JOY_BUTTON_B), "B al menú", SECTION, "ding_fix")
 	if requested != [MenuRoutes.MAIN_MENU_SCENE]:
 		err += "B no volvió al menú: %s; " % str(requested)
 	scr.free()

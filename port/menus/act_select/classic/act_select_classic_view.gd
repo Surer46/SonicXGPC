@@ -15,6 +15,10 @@ signal character_confirmed
 signal act_clicked(index: int)
 signal accept_requested
 signal back_requested
+## Paso de la sección (A618).
+signal section_stepped(delta: int)
+signal section_clicked(index: int)
+signal section_confirmed
 
 const SlotBorder := preload("res://menus/act_select/classic/act_select_slot_border.gd")
 
@@ -55,6 +59,9 @@ const CHAR_CENTER_X_16_9 := 46
 const CHAR_CENTER_X_16_10 := 42
 const CHAR_CENTER_X_CLASSIC := 38
 const CHAR_SPRITE_PAD := 3
+const SECTION_SLOT_WIDTH := 62
+## Ampliación de la esmeralda de una fase dentro del marco.
+const FIGURE_SCALE := 4
 
 var missing_assets: Array[String] = []
 ## Rectángulo del encabezado, para que las ayudas no lo pisen.
@@ -91,6 +98,12 @@ var _chars_root: Node2D = null
 ## [{border, sprite, locked_label, rect}]
 var _char_slots: Array[Dictionary] = []
 var _char_name_text: UiText = null
+## La columna de secciones ocupa el sitio de la de personajes en su paso.
+var _picking_section := false
+var _selected_section := 0
+var _sections_root: Node2D = null
+## [{border, label, rect}]
+var _section_slots: Array[Dictionary] = []
 var _input_hints: UiInputHints = null
 var _thumb_cache: Dictionary = {}
 var _portrait_cache: Dictionary = {}
@@ -120,10 +133,20 @@ func _init() -> void:
 	_chars_root.name = "Characters"
 	add_child(_chars_root)
 	_char_name_text = _make_text(_chars_root, "CharacterName", "", UiText.Align.CENTER)
+	_build_section_slots()
 
 	_input_hints = UiInputHints.new()
 	_input_hints.name = "InputHints"
 	add_child(_input_hints)
+
+
+## Antes de set_state(). En el paso de la sección, set_state() recibe además
+## picking_character = true: la zona queda atenuada igual.
+func set_section_step(picking: bool, selected: int) -> void:
+	_picking_section = picking
+	_selected_section = selected
+	_chars_root.visible = not picking
+	_sections_root.visible = picking
 
 
 func set_state(
@@ -181,8 +204,10 @@ func handle_input(event: InputEvent) -> bool:
 	if UiInput.is_back(event):
 		back_requested.emit()
 		return true
+	if _picking_section:
+		return _handle_column_input(event, section_stepped, section_confirmed)
 	if _picking_character:
-		return _handle_character_input(event)
+		return _handle_column_input(event, character_stepped, character_confirmed)
 	if UiInput.is_left(event):
 		act_stepped.emit(-1)
 		return true
@@ -201,16 +226,16 @@ func handle_input(event: InputEvent) -> bool:
 	return false
 
 
-## Paso del personaje: izquierda no hace nada.
-func _handle_character_input(event: InputEvent) -> bool:
+## Pasos de columna (sección y personaje): izquierda no hace nada.
+func _handle_column_input(event: InputEvent, stepped: Signal, confirmed: Signal) -> bool:
 	if UiInput.is_up(event):
-		character_stepped.emit(-1)
+		stepped.emit(-1)
 		return true
 	if UiInput.is_down(event):
-		character_stepped.emit(1)
+		stepped.emit(1)
 		return true
 	if UiInput.is_right(event) or UiInput.is_accept(event):
-		character_confirmed.emit()
+		confirmed.emit()
 		return true
 	return false
 
@@ -280,6 +305,18 @@ func char_name_node() -> UiText:
 	return _char_name_text
 
 
+## Casilla de una sección; vacía fuera de su paso.
+func section_slot_rect(index: int) -> Rect2:
+	if not _picking_section or index < 0 or index >= _section_slots.size():
+		return Rect2()
+	return _section_slots[index]["rect"] as Rect2
+
+
+func section_slot_border_color(index: int) -> Color:
+	var border: SlotBorder = _section_slots[index]["border"]
+	return border.border_color
+
+
 func act_hit_rect(index: int) -> Rect2:
 	if index < 0 or index >= _act_nodes.size():
 		return Rect2()
@@ -323,12 +360,12 @@ func occupied_rects() -> Array[Rect2]:
 		var dr := UiText.visible_rect(_act_dev_nodes[i])
 		if dr.size != Vector2.ZERO:
 			out.append(dr)
-	for slot in _char_slots:
+	for slot in (_section_slots if _picking_section else _char_slots):
 		var sr: Rect2 = slot["rect"]
 		if sr.size != Vector2.ZERO:
 			out.append(sr)
 	var cn_r := UiText.visible_rect(_char_name_text)
-	if cn_r.size != Vector2.ZERO:
+	if cn_r.size != Vector2.ZERO and not _picking_section:
 		out.append(cn_r)
 	out.append_array(_input_hints.visible_rects())
 	return out
@@ -421,7 +458,7 @@ func _apply_layout() -> void:
 	var frame_center_x := frame_x + frame_w / 2
 
 	_frame_sprite.position = Vector2(frame_x, frame_y)
-	_thumb_sprite.position = Vector2(frame_x + THUMB_OFFSET.x, frame_y + THUMB_OFFSET.y)
+	_place_thumb(Vector2(frame_x + THUMB_OFFSET.x, frame_y + THUMB_OFFSET.y))
 
 	var text_h := UiStyle.glyph_height() + 2 * UiStyle.TEXT_BOX_PAD
 	@warning_ignore("integer_division")
@@ -444,6 +481,54 @@ func _apply_layout() -> void:
 	_layout_acts(frame_center_x, acts_y, ACT_ITEM_GAP_CLASSIC if is_narrow else ACT_ITEM_GAP_WIDE)
 	_apply_act_selection_visuals()
 	_layout_characters(is_narrow, text_h)
+	_layout_sections(is_narrow)
+
+
+## La miniatura llena el hueco; la esmeralda de una fase va ampliada y centrada.
+func _place_thumb(at: Vector2) -> void:
+	var zone: Dictionary = {} if _zones.is_empty() else _zones[_selected_zone]
+	var figure := bool(zone.get("figura", false)) and _thumb_sprite.texture != null
+	_thumb_sprite.scale = Vector2.ONE * (FIGURE_SCALE if figure else 1)
+	if figure:
+		at += ((Vector2(THUMB_SIZE) - _thumb_sprite.texture.get_size() * FIGURE_SCALE) * 0.5).floor()
+	_thumb_sprite.position = at
+
+
+func _build_section_slots() -> void:
+	_sections_root = Node2D.new()
+	_sections_root.name = "Sections"
+	_sections_root.visible = false
+	add_child(_sections_root)
+	for i in ActSelectSections.LABELS.size():
+		var border := SlotBorder.new()
+		border.name = "SectionBorder_%d" % i
+		_sections_root.add_child(border)
+		var label := ActSelectSections.add_label(_sections_root, i as ActSelectSections.Section)
+		_section_slots.append({"border": border, "label": label, "rect": Rect2()})
+
+
+## La misma columna que la de personajes, algo más ancha para el rótulo.
+func _layout_sections(is_narrow: bool) -> void:
+	var slot_size := Vector2(SECTION_SLOT_WIDTH, _char_slot_height())
+	var top_y := CHAR_TOP_Y_CLASSIC if is_narrow else CHAR_TOP_Y_WIDE
+	@warning_ignore("integer_division")
+	var slot_x := maxi(_char_column_center_x() - SECTION_SLOT_WIDTH / 2,
+			ScreenMode.safe_rect(_view).position.x)
+	for i in _section_slots.size():
+		var slot: Dictionary = _section_slots[i]
+		var rect := Rect2(Vector2(slot_x, top_y + i * (slot_size.y + CHAR_SLOT_GAP)), slot_size)
+		slot["rect"] = rect
+		var border: SlotBorder = slot["border"]
+		border.position = rect.position
+		var chosen := i == _selected_section
+		if chosen:
+			border.configure(slot_size, _underline_color(), 2.0)
+		else:
+			border.configure(slot_size, CHAR_BORDER_IDLE, 1.0)
+		var label: Array[UiText] = slot["label"]
+		ActSelectSections.place_label(label, rect.position, rect.size)
+		for line in label:
+			line.selected = chosen
 
 
 func _layout_acts(center_x: int, acts_y: int, item_gap: int) -> void:
@@ -617,8 +702,12 @@ func _apply_act_selection_visuals() -> void:
 
 ## Lo que se pulsa: personajes, flechas y actos.
 func _click(pos: Vector2) -> bool:
+	for i in _section_slots.size():
+		if section_slot_rect(i).has_point(pos):
+			section_clicked.emit(i)
+			return true
 	for i in _char_slots.size():
-		if char_slot_rect(i).has_point(pos):
+		if not _picking_section and char_slot_rect(i).has_point(pos):
 			character_clicked.emit(i)
 			return true
 	if arrows_visible():
