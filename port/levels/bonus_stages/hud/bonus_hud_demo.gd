@@ -29,13 +29,17 @@ const RINGS_PLATE_W := DISC_SIZE + 4
 const RING_ICON_POS := Vector2(SIDE_MARGIN + 2, ROW_Y - 1)
 const RINGS_RIGHT := SIDE_MARGIN + DISC_SIZE - 5
 const RINGS_TOP := ROW_Y + 1
-const SCORE_PLATE_W := 98
 const SCORE_PLATE_RIGHT := BASE_WIDTH - SIDE_MARGIN + 2
-const SCORE_PLATE_X := SCORE_PLATE_RIGHT - SCORE_PLATE_W
-const SCORE_LABEL_POS := Vector2(SCORE_PLATE_X + 4, ROW_Y - 1)
 const SCORE_RIGHT := BASE_WIDTH - SIDE_MARGIN - 6
+## Columnas fijas como en los niveles originales (GUI_ScoreTimeRings y finalmaskscore):
+## con el borde derecho en x=413 (vista de 427), SCORE va en x=308 y no se mueve.
+const SCORE_LABEL_OFFSET := 105
+const SCORE_LABEL_X := SCORE_RIGHT - SCORE_LABEL_OFFSET
+const SCORE_LABEL_POS := Vector2(SCORE_LABEL_X, ROW_Y - 1)
 const SCORE_TOP := ROW_Y + 1
 const SCORE_LABEL_PAD_LEFT := 4
+const SCORE_PLATE_X := SCORE_LABEL_X - SCORE_LABEL_PAD_LEFT
+const SCORE_PLATE_W := SCORE_PLATE_RIGHT - SCORE_PLATE_X
 const LINK_PLATE_W := 72
 const LINK_Y_PC := 214
 const LINK_Y_TOUCH := 196
@@ -111,17 +115,12 @@ func _draw_rings(out: Array[Dictionary], run: BonusRun, left_x: float) -> void:
 func _draw_score(out: Array[Dictionary], run: BonusRun, right_shift: float) -> void:
 	var text := str(maxi(run.score, 0))
 	var label := _image_top_left(_images["Active 76"])
-	var label_w := (label["texture"] as Texture2D).get_width()
-	var digits_w := _text_width(_digits, text)
-	var digits_right := int(right_shift) + SCORE_RIGHT
-	var label_x := mini(int(right_shift) + int(SCORE_LABEL_POS.x),
-			digits_right - digits_w - label_w)
-	var plate_right := int(right_shift) + SCORE_PLATE_RIGHT
-	var plate_x := mini(int(right_shift) + SCORE_PLATE_X, label_x - SCORE_LABEL_PAD_LEFT)
-	var plate_rect := Rect2i(Vector2i(plate_x, ROW_Y), Vector2i(plate_right - plate_x, PLATE_H))
+	var shift := int(right_shift)
+	var plate_rect := Rect2i(Vector2i(shift + SCORE_PLATE_X, ROW_Y),
+			Vector2i(SCORE_PLATE_W, PLATE_H))
 	_add_plate(out, "score_plate", plate_rect)
-	BonusHud.add_image(out, "score_label", label, Vector2(label_x, SCORE_LABEL_POS.y))
-	_add_number_top(out, "score", _digits, text, Vector2(digits_right, SCORE_TOP))
+	BonusHud.add_image(out, "score_label", label, Vector2(shift + SCORE_LABEL_X, SCORE_LABEL_POS.y))
+	_add_number_top(out, "score", _digits, text, Vector2(shift + SCORE_RIGHT, SCORE_TOP))
 
 
 func _draw_link(out: Array[Dictionary], chain: int, safe: Rect2i, character: int) -> void:
