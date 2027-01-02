@@ -93,9 +93,10 @@ func setup(phase_number: int, character: int, p_view_size: Vector2i,
 func _ready() -> void:
 	if run != null:
 		return
-	# Abierta sola (sin quien la prepare): fase 1 con el jugador humano.
+	# La del viaje desde un acto; sin él (abierta sola), fase 1. Jugador humano.
 	var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-	setup(1, PhysicsConstants.CHARACTER_SONIC, size, HumanInput.new())
+	if not BonusTrip.enter_stage(self, size, HumanInput.new()):
+		setup(1, PhysicsConstants.CHARACTER_SONIC, size, HumanInput.new())
 	ScreenMode.apply(get_window(), view_size)
 	_follows_window = true
 

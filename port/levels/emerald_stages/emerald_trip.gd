@@ -9,33 +9,14 @@ extends RefCounted
 ## Lo que el acto necesita para recolocar al jugador junto al anillo usado. Los
 ## anillos y el escudo no viajan: el original reinicia el frame (#1938).
 class Ticket:
-	extends RefCounted
-	var act_scene := ""
-	var position := Vector2i.ZERO
-	var act_time := 0
-	## Fondo del acto (interior o exterior) donde estaba el anillo.
-	var background := 0
-	var score := 0
-	var lives := 0
-	var checkpoint: LampPost.Checkpoint = null
-	var used_rings: Array = []
-	## Ids de los jefes ya vencidos que quedan antes del anillo (A355).
-	var beaten_bosses: Array[int] = []
-	var emeralds: Array[bool] = []
-	var character_code := 0
+	extends StageTicket
 	var stage := 1
-	var in_session := false
-	## true entre el final de la fase y la llegada al acto.
-	var returning := false
 	var won := false
 
 
 const PALACE_SCENE := "res://levels/hidden_palace/hidden_palace.tscn"
 const STAGE_SCENE := SpecialStageConstants.SCENE_PATH
 const PalaceData := preload("res://levels/hidden_palace/hidden_palace_data.gd")
-
-## Píxeles bajo el anillo en los que se busca suelo al volver.
-const GROUND_SEARCH := 128
 
 static var ticket: Ticket = null
 ## Las pruebas lo apagan y leen requested_scene.
@@ -51,8 +32,8 @@ static func reset() -> void:
 
 static func travel(from: Node, scene_path: String) -> void:
 	requested_scene = scene_path
-	if auto_change_scene and from.is_inside_tree():
-		LevelGate.go(from.get_tree(), scene_path)
+	if auto_change_scene:
+		StageTicket.change_scene(from, scene_path)
 
 
 ## Anota la salida desde el acto. La posición y el reloj son los que guardó el
@@ -61,21 +42,9 @@ static func travel(from: Node, scene_path: String) -> void:
 static func depart(act_scene: Node, level: Level, p: Player, in_session: bool) -> Ticket:
 	var save := level.save_state
 	var t := Ticket.new()
-	t.act_scene = act_scene.scene_file_path
-	t.position = Vector2i(save.return_x, save.return_y)
-	t.act_time = save.return_time
-	t.background = level.triggers.background_state
-	t.score = p.score
-	t.lives = p.lives
-	t.checkpoint = level.checkpoints.get(p.get_instance_id())
-	t.used_rings = save.used_ring_ids(level.zone.act)
-	for boss: BossActor in level.bosses:
-		if boss.is_beaten_behind(t.position, level):
-			t.beaten_bosses.append(boss.id)
-	t.emeralds = save.emerald_flags.duplicate()
-	t.character_code = level.character_id
+	t.record(act_scene, level, p, Vector2i(save.return_x, save.return_y), save.return_time,
+			in_session)
 	t.stage = EmeraldCatalog.next_stage(t.emeralds)
-	t.in_session = in_session
 	ticket = t
 	if in_session:
 		var rings: Dictionary = SaveStore.get_slot(SaveStore.active_slot).get("special_rings_used", {})
@@ -126,35 +95,15 @@ static func arrive(act_scene: Node, level: Level, p: Player) -> bool:
 	if t == null or not t.returning or t.act_scene != act_scene.scene_file_path:
 		return false
 	ticket = null
+	t.restore(level, p, StageTicket.on_ground(level, p, t.position))
 	var save := level.save_state
-	save.set_emerald_flags(t.emeralds)
-	for id in t.used_rings:
-		save.use_ring(level.zone.act, id)
 	# #1932: con la séptima se quita el anillo junto al que se reaparece.
 	save.seventh_emerald_return = t.won and save.has_all_emeralds()
-	p.score = t.score
-	p.lives = t.lives
-	level.resume_player(p, _on_ground(level, p, t.position), t.act_time, t.checkpoint)
-	level.triggers.resume_background(t.background)
-	for boss: BossActor in level.bosses:
-		if boss.id in t.beaten_bosses:
-			boss.mark_beaten()
 	# El anillo usado no se ve detrás de la tarjeta: se quita antes del primer tick.
 	for ring: GiantRing in level.giant_rings:
 		if Vector2i(ring.x, ring.y).distance_to(t.position) < PhysicsConstants.GIANT_RING_ID_RANGE:
 			ring.remove()
 	return true
-
-
-## El anillo flota: el jugador vuelve de pie en el suelo que haya debajo, para no
-## verse en el aire mientras se abre la tarjeta. Sin suelo cerca, en el anillo.
-static func _on_ground(level: Level, p: Player, pos: Vector2i) -> Vector2i:
-	for drop in range(0, GROUND_SEARCH, PhysicsConstants.TILE_SIZE):
-		var dist := TileSensor.object_floor_dist(level.collision_map, p.collision_layer_index,
-				pos.x, pos.y + drop, p.height_radius)
-		if dist < PhysicsConstants.TILE_SIZE:
-			return pos + Vector2i(0, maxi(0, drop + dist))
-	return pos
 
 
 static func _on_stage_chosen(_chosen: int, palace: Node) -> void:

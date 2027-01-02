@@ -15,6 +15,11 @@ const EMERALD_COUNT := 7
 const DEFAULT_LAST_SLOT := 1
 ## Forma (HYPER o SUPER) de la partida: se elige al crearla y no cambia (A334).
 const KEY_FORM := "form"
+## Récords de los Bonus Stages por fase ("1".."7"), cada uno con
+## BONUS_RECORD_FIELDS (A617). Solo mejoran.
+const KEY_BONUS_RECORDS := "bonus_records"
+const BONUS_PHASES := 7
+const BONUS_RECORD_FIELDS: Array[String] = ["best_orbs", "best_link", "best_score"]
 
 ## Ruta del archivo de partidas. Las pruebas pueden sobrescribirla.
 static var save_path: String = UserFiles.path("saves.json")
@@ -203,9 +208,9 @@ static func delete(slot: int) -> bool:
 
 
 ## Registra el progreso de la sesión activa. Las claves admitidas en progress
-## son zone_id, act_index, last_finished, lives, score, emeralds y
-## special_rings_used. max_zone_index y last_finished solo avanzan. Con NO SAVE
-## no escribe en disco.
+## son zone_id, act_index, last_finished, lives, score, emeralds,
+## special_rings_used y bonus_records. max_zone_index, last_finished y los
+## récords solo avanzan. Con NO SAVE no escribe en disco.
 static func update_progress(progress: Dictionary) -> bool:
 	_ensure_loaded()
 	var target: Dictionary
@@ -243,6 +248,9 @@ static func update_progress(progress: Dictionary) -> bool:
 		target["emeralds"] = _sanitize_emeralds(progress["emeralds"])
 	if progress.has("special_rings_used") and typeof(progress["special_rings_used"]) == TYPE_DICTIONARY:
 		target["special_rings_used"] = _sanitize_special_rings(progress["special_rings_used"])
+	if progress.has(KEY_BONUS_RECORDS):
+		target[KEY_BONUS_RECORDS] = _merge_bonus_records(
+				target.get(KEY_BONUS_RECORDS, {}), progress[KEY_BONUS_RECORDS])
 	if progress.has("last_finished"):
 		var candidate := _sanitize_last_finished(progress["last_finished"])
 		if not candidate.is_empty() and _act_position(candidate) > _act_position(target.get("last_finished", {})):
@@ -375,6 +383,7 @@ static func _make_empty_slot() -> Dictionary:
 		"score": 0,
 		"emeralds": _empty_emeralds(),
 		"special_rings_used": {},
+		KEY_BONUS_RECORDS: {},
 		"last_finished": {},
 	}
 
@@ -435,7 +444,27 @@ static func _sanitize_slot(raw: Variant) -> Dictionary:
 	slot["emeralds"] = _sanitize_emeralds(data.get("emeralds", []))
 	slot["special_rings_used"] = _sanitize_special_rings(data.get("special_rings_used", {}))
 	slot["last_finished"] = _sanitize_last_finished(data.get("last_finished", {}))
+	slot[KEY_BONUS_RECORDS] = _merge_bonus_records({}, data.get(KEY_BONUS_RECORDS, {}))
 	return slot
+
+
+## 'base' con lo que 'raw' mejore, campo a campo. Lo que no sean récords válidos
+## se ignora.
+static func _merge_bonus_records(base: Dictionary, raw: Variant) -> Dictionary:
+	var out := base.duplicate(true)
+	if typeof(raw) != TYPE_DICTIONARY:
+		return out
+	for phase in range(1, BONUS_PHASES + 1):
+		var key := str(phase)
+		var entry: Variant = (raw as Dictionary).get(key)
+		if typeof(entry) != TYPE_DICTIONARY:
+			continue
+		var best: Dictionary = out.get(key, {})
+		for field in BONUS_RECORD_FIELDS:
+			best[field] = maxi(_as_int(best.get(field, 0), 0),
+					_as_int((entry as Dictionary).get(field, 0), 0))
+		out[key] = best
+	return out
 
 
 static func _sanitize_last_finished(raw: Variant) -> Dictionary:

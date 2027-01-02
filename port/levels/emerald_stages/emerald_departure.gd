@@ -36,6 +36,11 @@ func _on_requested(_act: int, _ring_id: int) -> void:
 		if _level.is_captured(p):
 			EmeraldTrip.depart(_scene, _level, p, session != null and session.in_session)
 			break
+	_start()
+
+
+## Empieza la salida: destello, EnterSS y, al cabo, _leave().
+func _start() -> void:
 	tick = 0
 	if is_instance_valid(_scene.touch_controls):
 		_scene.touch_controls.suppressed = true
@@ -56,7 +61,11 @@ func step() -> void:
 		_flash.modulate.a = minf(1.0, float(tick - SpecialStageConstants.DEPART_FLASH_TICK)
 				/ SpecialStageConstants.DEPART_FLASH_FADE_TICKS)
 	if tick == SpecialStageConstants.DEPART_CHANGE_TICK:
-		EmeraldTrip.travel(self, EmeraldTrip.PALACE_SCENE)
+		_leave()
+
+
+func _leave() -> void:
+	EmeraldTrip.travel(self, EmeraldTrip.PALACE_SCENE)
 
 
 func _show_flash() -> void:

@@ -57,10 +57,11 @@ func setup(character: int, emeralds: Array, records: Array, p_view_size: Vector2
 func _ready() -> void:
 	if select != null:
 		return
-	# Abierta sola (sin quien la prepare): las siete fases con Sonic.
+	# La del viaje desde un acto; sin él (abierta sola), las siete con Sonic.
 	var size := ScreenMode.size_of(ScreenMode.current(OS.get_cmdline_user_args()))
-	var all: Array[bool] = [true, true, true, true, true, true, true]
-	setup(PhysicsConstants.CHARACTER_SONIC, all, [], size)
+	if not BonusTrip.enter_select(self, size):
+		var all: Array[bool] = [true, true, true, true, true, true, true]
+		setup(PhysicsConstants.CHARACTER_SONIC, all, [], size)
 	ScreenMode.apply(get_window(), view_size)
 
 
