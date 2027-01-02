@@ -59,9 +59,10 @@ const ZONES: Array[Dictionary] = [
 		"id": "desert_dash",
 		"nombre": "DESERT DASH",
 		"miniatura": "res://assets/ui/zonas/desert_dash.png",
+		"en_desarrollo": true,
 		"actos": [
-			{"nombre": "ACT 1", "escena": "res://levels/desert_dash/desert_dash_1.tscn"},
-			{"nombre": "ACT 2", "escena": "res://levels/desert_dash/desert_dash_2.tscn"},
+			{"nombre": "ACT 1", "escena": "res://levels/desert_dash/act_1/desert_dash_1.tscn"},
+			{"nombre": "ACT 2", "escena": "res://levels/desert_dash/act_2/desert_dash_2.tscn"},
 		],
 	},
 	{
