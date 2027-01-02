@@ -389,16 +389,44 @@ func _hide_entry(e: Entry) -> void:
 
 
 ## Mete el sprite en la capa del decorado, detrás de la pieza maciza que tapa
-## root. Se busca una sola vez por entrada. El z pasa a ser absoluto: es el de la
-## capa, y dentro de él manda el orden del árbol.
-func _tuck_behind_cover(e: Entry, layer: int, root: Rect2i) -> void:
+## root (prefiriendo una que no tape clear). Se busca una sola vez por entrada.
+## El z pasa a ser absoluto: es el de la capa, y dentro de él manda el orden del árbol.
+func _tuck_behind_cover(e: Entry, layer: int, root: Rect2i, clear: Rect2i = Rect2i()) -> void:
 	if e.cover_checked or decor == null:
 		return
 	e.cover_checked = true
-	var slot := decor.slot_before_cover(layer, root)
+	var slot := decor.slot_before_cover(layer, root, clear)
 	if slot == null:
 		return
 	_move_to_slot(e, slot)
+
+
+## Mete un pincho fijo detrás del decorado de su suelo, usando la tira de su
+## base (encogida 2 px en los bordes laterales para no enganchar paredes
+## contiguas) y evitando piezas que tapen la punta.
+func _tuck_spike_behind_cover(e: Entry, layer: int, direction: String, le: Dictionary, img: Dictionary) -> void:
+	if e.cover_checked or decor == null:
+		return
+	var w := int(img["width"])
+	var h := int(img["height"])
+	var left := int(le["x"]) - int(img["hotspot"][0])
+	var top := int(le["y"]) - int(img["hotspot"][1])
+	var base: Rect2i
+	var tip: Rect2i
+	match direction:
+		"up":
+			base = Rect2i(left + 2, top + h - 2, maxi(1, w - 4), 4)
+			tip = Rect2i(left + 2, top, maxi(1, w - 4), 3)
+		"down":
+			base = Rect2i(left + 2, top - 2, maxi(1, w - 4), 4)
+			tip = Rect2i(left + 2, top + h - 3, maxi(1, w - 4), 3)
+		"left":
+			base = Rect2i(left + w - 2, top + 2, 4, maxi(1, h - 4))
+			tip = Rect2i(left, top + 2, 3, maxi(1, h - 4))
+		_:
+			base = Rect2i(left - 2, top + 2, 4, maxi(1, h - 4))
+			tip = Rect2i(left + w - 3, top + 2, 3, maxi(1, h - 4))
+	_tuck_behind_cover(e, layer, base, tip)
 
 
 ## Mete el sprite en la capa del decorado en el sitio que le da su orden de
