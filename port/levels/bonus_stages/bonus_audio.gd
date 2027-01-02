@@ -50,6 +50,17 @@ func stop() -> void:
 		audio.stop_music()
 
 
+func set_paused(paused: bool) -> void:
+	if audio != null:
+		audio.set_gameplay_paused(paused)
+
+
+func stop_all() -> void:
+	if audio != null:
+		audio.stop_music()
+		audio.stop_effects()
+
+
 func _play(sample: String) -> void:
 	audio.play_effect(sample)
 	played.append(sample)
