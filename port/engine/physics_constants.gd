@@ -3074,6 +3074,11 @@ const PP_FANG2_ICE_IMAGE := 2857
 const PP_FANG2_ICE_STEP := 117
 const PP_FANG2_ICE_COLUMNS := [[20703, 4223, -200, 1], [20831, 4223, -200, 1],
 	[20751, 4106, -200, 3], [20879, 4106, -200, 3], [21344, 5117, 5000, 1]]
+## Remate del borde del hueco: la punta redonda de nieve ('Backdrop', img 2877)
+## con la que el nivel termina sus suelos. [imagen, x, y, capa].
+const PP_FANG2_HOLE_CAPS := [[2877, 20575, 4223, 1]]
+## Dónde está el monitor de zapatillas que la pared deja flotando (20693,3970).
+const PP_FANG2_MONITOR_AREA := Rect2i(20660, 3940, 72, 64)
 ## Tablones y sus cristales: [imagen, x, y, capa], esquina superior izquierda.
 const PP_FANG2_STEP_DECOR := [[2855, 20482, 4534, 1], [2875, 20494, 4495, 1],
 	[2855, 20642, 4630, 1], [2875, 20692, 4594, 1]]

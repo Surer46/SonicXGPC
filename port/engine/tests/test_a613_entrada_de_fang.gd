@@ -199,6 +199,60 @@ static func _added(decor: LevelDecor, image: int) -> int:
 	return out
 
 
+static func _wall_monitor(level: Level) -> Monitor:
+	for m: Monitor in level.monitors:
+		if C.PP_FANG2_MONITOR_AREA.has_point(Vector2i(m.x, m.y)):
+			return m
+	return null
+
+
+## Con la pared puesta el monitor no se dibuja ni se rompe; al vencer, y con
+## Sonic, se dibuja y se rompe como siempre.
+func test_el_monitor_de_la_pared() -> Variant:
+	var got := ""
+	for id: String in ["knuckles", "sonic"]:
+		var previous := MenuRoutes.launched_character_id
+		MenuRoutes.launched_character_id = id
+		var scene: Node2D = (load(T.ACT_2) as PackedScene).instantiate()
+		scene.setup(VIEW, true, T.Pad.new())
+		MenuRoutes.launched_character_id = previous
+		scene.flush_staged_setup()
+		var level: Level = scene.level
+		var view: LevelObjectsView = scene.objects_view
+		var p := T._place(level, Vector2i(20660, 3970))
+		T._run(level, 1)
+		view.tick()
+		var monitor := _wall_monitor(level)
+		if monitor == null:
+			got += "%s: sin monitor; " % id
+		else:
+			var closed := id == "knuckles"
+			var entry: Variant = view._entries[monitor.get_instance_id()]
+			if entry.shown == closed or monitor.touchable() == closed:
+				got += "%s: dibujado %s, se toca %s; " % [id, entry.shown, monitor.touchable()]
+			if closed:
+				# Está dentro de la pared: quien se teletransporta ahí muere aplastado,
+				# así que la rotura se pide directamente.
+				monitor.break_pending = true
+				monitor.step(level)
+				if monitor.broken:
+					got += "se rompe con la pared puesta; "
+				monitor.break_pending = false
+				T._boss(level).mark_beaten()
+				T._run(level, 1)
+				view.tick()
+				entry = view._entries[monitor.get_instance_id()]
+				if not entry.shown or monitor.x != monitor.spawn_x or monitor.y != monitor.spawn_y:
+					got += "al vencer no vuelve (%s, %d,%d); " % [entry.shown, monitor.x, monitor.y]
+			p = T._place(level, Vector2i(monitor.x, monitor.y - 40))
+			p.rolling = true
+			T._run(level, 40)
+			if not monitor.broken:
+				got += "%s: no se rompe sin pared; " % id
+		T._close(scene)
+	return true if got == "" else got
+
+
 ## Al vencer vuelven el suelo y el decorado; los tablones se quedan. Vencido de
 ## antemano no hay nada, y sin Knuckles el mapa es el del archivo.
 func test_todo_vuelve_al_vencer_y_sin_knuckles_no_cambia() -> Variant:
@@ -221,16 +275,18 @@ func test_todo_vuelve_al_vencer_y_sin_knuckles_no_cambia() -> Variant:
 			boss.mark_beaten()
 		T._run(level, 1)
 		scene.objects_view.tick()
-		var closed: Array = [_hidden(decor), _added(decor, C.PP_FANG2_ICE_IMAGE), _added(decor, 2855)]
-		var want: Array = [0, 0, 0] if beaten else [C.PP_FANG2_HIDDEN_DECOR.size(), closed[1], 2]
+		var closed: Array = [_hidden(decor), _added(decor, C.PP_FANG2_ICE_IMAGE), _added(decor, 2855),
+			_added(decor, 2877)]
+		var want: Array = [0, 0, 0, 0] if beaten else [C.PP_FANG2_HIDDEN_DECOR.size(), closed[1], 2, 1]
 		if closed != want or (not beaten and closed[1] < 100):
 			got += "vencido=%s: decorado %s; " % [beaten, closed]
 		if not beaten:
 			boss.mark_beaten()
 			T._run(level, 1)
 			scene.objects_view.tick()
-			var open: Array = [_hidden(decor), _added(decor, C.PP_FANG2_ICE_IMAGE), _added(decor, 2855)]
-			if open != [0, 0, 2]:
+			var open: Array = [_hidden(decor), _added(decor, C.PP_FANG2_ICE_IMAGE), _added(decor, 2855),
+				_added(decor, 2877)]
+			if open != [0, 0, 2, 0]:
 				got += "al vencer: decorado %s; " % [open]
 		var map: LevelCollisionMap = level.collision_map
 		var changed := 0

@@ -6,6 +6,7 @@ extends ZoneObject
 ## - dos tablones ayudan a bajar (se quedan al vencer);
 ## - el hueco de la derecha de la arena no deja salir por abajo;
 ## - el resorte rojo de la arena no está;
+## - el monitor que queda pegado a la pared no se ve ni se puede romper;
 ## - el túnel de abajo también está cerrado, y un resorte rojo bajo el pozo
 ##   izquierdo devuelve desde él.
 ## Al vencerlo, la pared se rompe y vuelven el suelo y el resorte de la arena.
@@ -27,6 +28,18 @@ class GatedSpring:
 			super.step(level)
 
 
+## Monitor que, apagado, no se toca ni choca (y su vista no lo dibuja).
+class GatedMonitor:
+	extends Monitor
+
+	func touchable() -> bool:
+		return active and super.touchable()
+
+	func step(level: Node) -> void:
+		if active:
+			super.step(level)
+
+
 var closed := false
 var return_spring: Spring = null
 ## Sube cada vez que cambia el decorado que pide la ruta (lo lee LevelDecor).
@@ -35,6 +48,7 @@ var decor_version := 0
 var _boss: BossActor = null
 var _bridges: Array = []
 var _arena_spring: Spring = null
+var _wall_monitor: Monitor = null
 var _map: LevelCollisionMap = null
 ## Celdas que cambian al cerrar: [capa, cx, cy, índice abierto, índice cerrado].
 var _cells: Array = []
@@ -93,6 +107,8 @@ func step(level: Node) -> void:
 			_break_wall(lv)
 	if _arena_spring != null:
 		_arena_spring.active = not closed
+	if _wall_monitor != null:
+		_wall_monitor.active = not closed
 	return_spring.active = closed
 	if closed:
 		_hold_top(lv)
@@ -110,6 +126,8 @@ func hidden_decor() -> Array:
 func added_decor() -> Array:
 	var out: Array = []
 	if closed:
+		for piece: Array in C.PP_FANG2_HOLE_CAPS:
+			out.append(_decor_entry(piece[0], piece[1], piece[2], piece[3]))
 		for column: Array in C.PP_FANG2_ICE_COLUMNS:
 			var at_y: int = column[1]
 			while at_y >= column[2]:
@@ -137,6 +155,12 @@ func _boot(level: Level) -> void:
 	return_spring = _gated(_arena_spring.id, "fang_return_spring",
 		C.PP_FANG2_RETURN_SPRING, C.PP_FANG2_RETURN_FORCE)
 	level.springs.append(return_spring)
+	# El resorte añadido hace que la vista se vuelva a enlazar y tome el monitor.
+	for i in level.monitors.size():
+		var m: Monitor = level.monitors[i]
+		if C.PP_FANG2_MONITOR_AREA.has_point(Vector2i(m.x, m.y)):
+			_wall_monitor = _gated_monitor(m)
+			level.monitors[i] = _wall_monitor
 	_map = OWN_GROUND.own_map(level)
 	var tile := TileCollision.new()
 	tile.heights.resize(C.TILE_SIZE)
@@ -191,6 +215,15 @@ static func _gated(p_id: int, p_name: String, at: Vector2i, p_force: int) -> Spr
 	s.width_pixels = C.SPRING_V_WIDTH_PIXELS
 	s.force = p_force
 	return s
+
+
+## Copia de `m` que la ruta puede apagar.
+static func _gated_monitor(m: Monitor) -> Monitor:
+	var out := GatedMonitor.new()
+	for property: Dictionary in m.get_property_list():
+		if property["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			out.set(property["name"], m.get(property["name"]))
+	return out
 
 
 func _apply_cells() -> void:
