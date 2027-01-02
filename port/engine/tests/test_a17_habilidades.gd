@@ -610,10 +610,10 @@ func test_efectos_desfase_y_direccion() -> Variant:
 	return true if star == [[Vector2i.ZERO, false]] else "starl 4: %s" % str(star)
 
 
-# #723: Random(32) - 16 en cada eje, o sea de -16 a +15 px alrededor del jugador.
+# A634: Random(40) - 20 en cada eje en la demo de 2007, de -20 a +19 px alrededor del jugador.
 func test_chaos_rango_del_destello() -> Variant:
 	var got := [C.CHAOS_DASH_STAR_OFFSET, C.CHAOS_DASH_STAR_OFFSET + C.CHAOS_DASH_STAR_SPREAD - 1]
-	return true if got == [-16, 15] else "rango %s; esperado [-16, 15]" % str(got)
+	return true if got == [-20, 19] else "rango %s; esperado [-20, 19]" % str(got)
 
 
 # --- Enlace con el Level --------------------------------------------------------

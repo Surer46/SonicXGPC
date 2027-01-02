@@ -1452,10 +1452,12 @@ const CHAOS_DASH_SPEED := 0x0A00
 ## 60 Hz. El (-21, -33) de #722 es solo el punto de creación: #723 lo mueve en el
 ## mismo tick a la posición del jugador + Random(SPREAD) + OFFSET en cada eje
 ## (de -16 a +15 px). El reparto aleatorio lo hará el sistema de efectos.
+const CHAOS_DASH_BURST_EFFECT := "Sunburst"
+const CHAOS_DASH_SOUND := "demo_boost"
 const CHAOS_DASH_STAR_EFFECT := "starl 4"
 const CHAOS_DASH_STAR_INTERVAL_TICKS := 2
-const CHAOS_DASH_STAR_SPREAD := 32
-const CHAOS_DASH_STAR_OFFSET := -16
+const CHAOS_DASH_STAR_SPREAD := 40
+const CHAOS_DASH_STAR_OFFSET := -20
 
 # --- A16 disparadores (Final Fall, frames 9 y 10) -----------------------------
 
