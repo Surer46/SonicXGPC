@@ -3,15 +3,15 @@
   "extends": "final_fall_object_kinds.json",
   "notes": "Desert Dash Act 1 (frame 15) y Act 2 (frame 16). Solo lleva los nombres propios de la zona y los heredados de Final Fall que aquí son otra cosa. Guías: docs/eventos/desert-dash.md y docs/eventos/desert-dash-objetos.md. #n es el evento del acto (A1 = frame 15, A2 = frame 16). frame_overrides separa los nombres que cambian de un acto al otro.",
   "objects": {
-    "Activate boss camera 2": {"target": "objects", "kind": "trigger", "params": {"trigger_type": "boss_camera_min"}, "reason": "Segundo límite mínimo de cámara del jefe, A2"},
+    "Activate boss camera 2": {"target": "skipped", "reason": "unused_template"},
 
     "Active 2": {"target": "objects", "kind": "scenery", "params": {"behavior": "switch_ball"}, "reason": "Bola lanzable hacia el interruptor switch (A1 #311-#320, A2 #102-#109); fuera del mapa en ambos actos"},
     "Active 8": {"target": "skipped", "reason": "runtime_effect"},
     "Active 11": {"target": "objects", "kind": "scenery", "params": {"behavior": "switch_indicator"}, "reason": "Pieza vinculada al interruptor switch/Active 2 (A1 #314, #319); en A2 fuera del mapa"},
     "Active 12": {"target": "decor", "reason": "Pieza sin eventos en A1; en A2 es badnik móvil (ver frame_overrides)"},
-    "Active 13": {"target": "objects", "kind": "trigger", "params": {"behavior": "background_exterior"}, "reason": "Pone background=0 en A1 (#323); en A2 es bloque descendente aplastante (ver frame_overrides)"},
+    "Active 13": {"target": "objects", "kind": "trigger", "params": {"trigger_type": "bg_outside", "behavior": "background_exterior"}, "reason": "Pone background=0 en A1 (#323); en A2 es bloque descendente aplastante (ver frame_overrides)"},
     "Active 14": {"target": "objects", "kind": "platform", "params": {"behavior": "exploding_block"}, "reason": "Bloque que tras pisarlo 60 ticks explota y crea Active 60 (A1 #350-#355, A2 #155-#160)"},
-    "Active 15": {"target": "objects", "kind": "trigger", "params": {"behavior": "background_interior"}, "reason": "Pone background=1 en A1 (#324); en A2 es tope de Active 13/17 (ver frame_overrides)"},
+    "Active 15": {"target": "objects", "kind": "trigger", "params": {"trigger_type": "bg_inside", "behavior": "background_interior"}, "reason": "Pone background=1 en A1 (#324); en A2 es tope de Active 13/17 (ver frame_overrides)"},
     "Active 17": {"target": "objects", "kind": "platform", "params": {"behavior": "falling_crusher_block"}, "reason": "Bloque que cae +1 px/tick por proximidad o Trigger hasta Active 15 (A2 #147-#149); sin uso en A1"},
     "Active 60": {"target": "skipped", "reason": "runtime_effect"},
     "Active 63": {"target": "objects", "kind": "platform", "params": {"behavior": "crushing_pillar"}, "reason": "Bloque móvil vertical que sube lento y cae rápido (A1 #1497-#1501, A2 #1321-#1325)"},

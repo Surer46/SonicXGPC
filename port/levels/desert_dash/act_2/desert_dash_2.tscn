@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://levels/desert_dash/act_2/desert_dash_2.gd" id="1_dd2"]
+
+[node name="DesertDash2" type="Node2D"]
+script = ExtResource("1_dd2")
