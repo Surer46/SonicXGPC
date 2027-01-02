@@ -126,6 +126,22 @@ class TestDesertDashLayouts(unittest.TestCase):
             self.assertEqual(sorted(h for h in used if str(h) not in manifest), [])
         self.assertEqual([h for h in manifest if not (images_dir / f"{h}.png").exists()], [])
 
+    def test_collision_and_animations_exist_with_wood_works_rules(self) -> None:
+        dd_rules = build_collision.load_rules(zones.DESERT_DASH.collision_cls_path)
+        ww_rules = build_collision.load_rules(zones.WOOD_WORKS.collision_cls_path)
+        self.assertEqual(dd_rules, ww_rules)
+        col_dir = zones.DESERT_DASH.assets_dir / "collision"
+        for tag in ("act1", "act2"):
+            col_path = col_dir / f"{tag}.json"
+            self.assertTrue(col_path.exists(), f"Missing {col_path}")
+            doc = json.loads(col_path.read_text(encoding="utf-8"))
+            self.assertEqual((doc["width_px"], doc["height_px"]), (15000, 4000))
+            self.assertGreater(len(doc["tiles"]), 0)
+        anim_path = zones.DESERT_DASH.assets_dir / "animations.json"
+        self.assertTrue(anim_path.exists(), f"Missing {anim_path}")
+        anim_doc = json.loads(anim_path.read_text(encoding="utf-8"))
+        self.assertGreater(len(anim_doc["objects"]), 0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -13,6 +13,7 @@ const MAX_IN_FLIGHT := 8
 var _request_fn: Callable
 var _status_fn: Callable
 var _get_fn: Callable
+var _discard_fn: Callable
 var _exists_fn: Callable
 
 var _queue: Array[String] = []
@@ -25,10 +26,16 @@ var _seen := {}
 
 
 func _init(hooks: Dictionary = {}) -> void:
-	_request_fn = hooks.get("request", Callable())
-	_status_fn = hooks.get("status", Callable())
-	_get_fn = hooks.get("get", Callable())
-	_exists_fn = hooks.get("exists", Callable())
+	var direct := hooks.is_empty() and DisplayServer.get_name() == "headless"
+	var req: Callable = hooks.get("request", Callable())
+	var st: Callable = hooks.get("status", Callable())
+	var fetch: Callable = hooks.get("get", Callable())
+	var exists: Callable = hooks.get("exists", Callable())
+	_request_fn = req if req.is_valid() else (TexturePreload._direct_request if direct else TexturePreload._threaded_request)
+	_status_fn = st if st.is_valid() else (TexturePreload._direct_status if direct else TexturePreload._threaded_status)
+	_get_fn = fetch if fetch.is_valid() else (TexturePreload._direct_get if direct else TexturePreload._threaded_get)
+	_discard_fn = fetch if fetch.is_valid() else (TexturePreload._direct_discard if direct else TexturePreload._threaded_get)
+	_exists_fn = exists if exists.is_valid() else TexturePreload._default_exists
 
 
 ## Encola rutas de textura (ignora vacías, repetidas o ya pedidas) y arranca
@@ -176,7 +183,7 @@ func release() -> void:
 		_in_flight_set.erase(path)
 		var st := _call_status(path)
 		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or st == ResourceLoader.THREAD_LOAD_LOADED:
-			_call_get(path)
+			_discard_fn.call(path)
 	_loaded.clear()
 	_failed.clear()
 	_seen.clear()
@@ -219,26 +226,50 @@ func _store_resource(path: String, res: Variant) -> void:
 
 
 func _call_request(path: String) -> int:
-	if _request_fn.is_valid():
-		return int(_request_fn.call(path))
-	return ResourceLoader.load_threaded_request(path, "Texture2D")
+	return int(_request_fn.call(path))
 
 
 func _call_status(path: String) -> int:
-	if _status_fn.is_valid():
-		return int(_status_fn.call(path))
-	return ResourceLoader.load_threaded_get_status(path)
+	return int(_status_fn.call(path))
 
 
 func _call_get(path: String) -> Variant:
-	if _get_fn.is_valid():
-		return _get_fn.call(path)
-	return ResourceLoader.load_threaded_get(path)
+	return _get_fn.call(path)
 
 
 func _call_exists(path: String) -> bool:
-	if _exists_fn.is_valid():
-		return bool(_exists_fn.call(path))
+	return bool(_exists_fn.call(path))
+
+
+static func _threaded_request(path: String) -> int:
+	return ResourceLoader.load_threaded_request(path, "Texture2D")
+
+
+static func _threaded_status(path: String) -> int:
+	return ResourceLoader.load_threaded_get_status(path)
+
+
+static func _threaded_get(path: String) -> Variant:
+	return ResourceLoader.load_threaded_get(path)
+
+
+static func _direct_request(_path: String) -> int:
+	return OK
+
+
+static func _direct_status(_path: String) -> int:
+	return ResourceLoader.THREAD_LOAD_LOADED
+
+
+static func _direct_get(path: String) -> Variant:
+	return ResourceLoader.load(path, "Texture2D")
+
+
+static func _direct_discard(_path: String) -> void:
+	pass
+
+
+static func _default_exists(path: String) -> bool:
 	return ResourceLoader.exists(path)
 
 
@@ -261,13 +292,9 @@ func _notification(what: int) -> void:
 		while not _in_flight.is_empty():
 			var path: String = _in_flight.pop_back()
 			_in_flight_set.erase(path)
-			var st := int(_status_fn.call(path)) if _status_fn.is_valid() \
-					else ResourceLoader.load_threaded_get_status(path)
+			var st := int(_status_fn.call(path))
 			if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or st == ResourceLoader.THREAD_LOAD_LOADED:
-				if _get_fn.is_valid():
-					_get_fn.call(path)
-				else:
-					ResourceLoader.load_threaded_get(path)
+				_discard_fn.call(path)
 		_loaded.clear()
 		_failed.clear()
 		_seen.clear()
