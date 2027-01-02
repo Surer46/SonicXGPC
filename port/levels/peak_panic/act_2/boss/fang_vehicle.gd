@@ -95,8 +95,6 @@ var _timers := {}
 var _entry_ticks := 0
 var _claw_rise := 0
 var _pilot_drop := 0
-## true mientras quien entró por la derecha camina hasta 'fangboss'.
-var _walking_back := false
 ## A611, solo cámara: alto de la vista en el tick anterior.
 var _view_height := 0
 ## Número de la siguiente chispa o resto (clave de su dibujo).
@@ -181,7 +179,6 @@ func _load_state() -> void:
 	_entry_ticks = 0
 	_claw_rise = 0
 	_pilot_drop = 0
-	_walking_back = false
 	_view_height = 0
 
 
@@ -275,10 +272,8 @@ func step(level: Node) -> void:
 	arena._pick_lead(lv)
 	# Solo la entrada: los golpes rechazados de Fang (A439) irían contra el FangBoss
 	# interno, que no se ve; el vehículo no asoma hasta que empieza la pelea.
-	_step_side_entry(lv)
 	_step_view_rise(lv)
-	if not _walking_back:
-		arena._step_intro(lv)
+	arena._step_intro(lv)
 	arena._step_camera(lv)
 	_step_claw_positions()
 	_step_entry_view(lv)
@@ -318,39 +313,6 @@ func _boot(level: Level) -> void:
 
 
 # --- Entrada (A610) --------------------------------------------------------------
-
-## A610: desde el pozo se cae a la arena por la derecha de 'fangstart', que así no
-## se cruza. Al pisar allí empieza la misma entrada; quien queda pasado 'fangboss'
-## camina hacia la izquierda hasta él.
-func _step_side_entry(level: Level) -> void:
-	var stop: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_STOP)
-	if _walking_back:
-		var lead := arena.lead
-		if lead.pixel_x() > stop.end.x:
-			lead.facing_left = true
-			BossCombat.set_speed_x(lead, -C.FANG_WALK_MIN_SPEED)
-		else:
-			_walking_back = false
-			arena.stop_reached = true
-			BossCombat.set_speed_x(lead, 0)
-		return
-	if arena.entry_started or arena.consumed:
-		return
-	var start: Rect2i = level.triggers.rect_of(C.FANG_TRIGGER_START)
-	for p: Player in level.players:
-		var box := LevelTriggers.player_box(p)
-		if not _alive(p) or not KnuxRock.is_knuckles(p) or not p.grounded \
-				or box.position.x < start.end.x \
-				or not C.PP_FANG2_ARENA.has_point(Vector2i(p.pixel_x(), p.pixel_y())):
-			continue
-		arena.entry_started = true
-		arena.lead = p
-		arena.entry_volume = arena.level_volume
-		arena._lock(p)
-		arena._stand(p)
-		_walking_back = p.pixel_x() > stop.end.x
-		return
-
 
 ## A611: cuánto sube la vista en esta pantalla para que su borde de abajo corte el
 ## casco y las pinzas en reposo. Solo cámara.
