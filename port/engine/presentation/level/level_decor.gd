@@ -82,6 +82,11 @@ var _anim_data := {}
 var _anim_reach := {}
 var _anim_items: Array[AnimItem] = []
 var _anim_pass := 0
+## Cambios de decorado pedidos por la zona (A613).
+var _edit_source: ZoneObject = null
+var _edit_searched := false
+var _edit_version := 0
+var _added_sprites: Array[Sprite2D] = []
 
 ## Caché compartida entre reinicios y cambios de acto (A137).
 static var _shared_textures: Dictionary = {}
@@ -334,6 +339,10 @@ func clear() -> void:
 	_anim_reach.clear()
 	_anim_items.clear()
 	_anim_pass = 0
+	_edit_source = null
+	_edit_searched = false
+	_edit_version = 0
+	_added_sprites.clear()
 	sprite_count = 0
 	background = null
 
@@ -346,6 +355,7 @@ func animated_count() -> int:
 ## Avanza los sprites animados del decorado dentro de near_rect (A554).
 ## Fuera de la vista no se avanza ni se cambia textura; al volver recupera fase.
 func tick(near_rect: Rect2i, do_culling: bool = true) -> void:
+	_sync_edits()
 	if _anim_items.is_empty():
 		return
 	_anim_pass += 1
@@ -372,6 +382,42 @@ func tick(near_rect: Rect2i, do_culling: bool = true) -> void:
 			a.drawn_frame = a.frame
 			a.sprite.texture = a.dir.textures[a.frame]
 			a.sprite.offset = Vector2(-a.dir.hotspots[a.frame])
+
+
+## A613: un objeto de la zona puede pedir cambios en el decorado con
+## decor_version, hidden_decor() (por "draw_order") y added_decor() (entradas como
+## las de "decor"). Solo se toca algo cuando cambia su versión.
+func _sync_edits() -> void:
+	if not _edit_searched:
+		var level: Level = get_parent().get("level") if get_parent() != null else null
+		if level == null or not _pending_decor.is_empty():
+			return
+		_edit_searched = true
+		for o: ZoneObject in level.zone_objects:
+			if o.has_method("added_decor"):
+				_edit_source = o
+	if _edit_source == null:
+		return
+	var version: int = _edit_source.get("decor_version")
+	if version == _edit_version:
+		return
+	_edit_version = version
+	_apply_edits(_edit_source.call("hidden_decor"), _edit_source.call("added_decor"))
+
+
+func _apply_edits(hidden: Array, added: Array) -> void:
+	for s: Sprite2D in _added_sprites:
+		s.free()
+	_added_sprites.clear()
+	for node: Node2D in layer_nodes.values():
+		for piece: Node in node.get_children():
+			if piece is Sprite2D:
+				piece.visible = not hidden.has(piece.get_meta("draw_order"))
+	for e: Dictionary in added:
+		var s := _make_sprite(e)
+		if s != null and layer_nodes.has(int(e["layer"])):
+			layer_nodes[int(e["layer"])].add_child(s)
+			_added_sprites.append(s)
 
 
 func _advance_anim(a: AnimItem, ticks: int) -> void:
