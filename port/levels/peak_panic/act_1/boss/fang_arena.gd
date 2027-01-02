@@ -10,8 +10,9 @@ const SHOCKWAVE_TYPE := "fang_shockwave"
 const BLAST_TYPE := "fang_bomb_blast"
 const LEVEL_MUSIC := "Peak Panic Act 1"
 
-## object_handle del frame 11 para los elementos que refleja LevelEffects.
+## object_handle del frame 11 para los elementos que refleja la vista.
 const HANDLE_BOMB := 1346
+const BOMB_LAYER := 1
 const HANDLE_TRAIL_LEFT := 1495
 const HANDLE_TRAIL_RIGHT := 1412
 const ARENA_DEBRIS_HANDLES := {
@@ -43,6 +44,7 @@ var waves: Array = []
 var trails: Array = []
 
 var _initialized := false
+var _bomb_seq := 0
 
 
 ## Crea el jefe con sus piezas de `inert` y las quita de la lista; [] si no sale.
@@ -102,21 +104,25 @@ func extra_handles() -> Array[int]:
 
 
 func visible_parts() -> Array:
-	return [
-		{"key": get_instance_id(), "id": id, "x": x, "y": y, "shown": active and visible,
-			"anim": anim, "direction": DIR_LEFT if facing_left else DIR_RIGHT},
-		{"key": "fang_escape", "part": ESCAPE_TYPE, "x": escape_x, "y": escape_y,
-			"shown": escape_active},
-	]
+	var out: Array = []
+	# Las bombas van delante del decorado de la capa 1 (Backdrop object 18
+	# las taparía en el fondo real) y justo detrás de Fang (código 57).
+	for i in bombs.size():
+		var b: Dictionary = bombs[i]
+		out.append({"key": "fang_bomb_%d" % int(b.get("seq", i)), "handle": HANDLE_BOMB,
+			"layer": BOMB_LAYER, "direction": DIR_RIGHT, "x": int(b["x"]), "y": int(b["y"]),
+			"shown": true})
+	out.append({"key": get_instance_id(), "id": id, "x": x, "y": y, "shown": active and visible,
+		"anim": anim, "direction": DIR_LEFT if facing_left else DIR_RIGHT, "front": true})
+	out.append({"key": "fang_escape", "part": ESCAPE_TYPE, "x": escape_x, "y": escape_y,
+		"shown": escape_active})
+	return out
 
 
 ## La explosión (`fangbomb`) y las olas (`leftattack` / `rightattack`) no salen: el
 ## original las oculta, solo hieren.
 func effect_mirrors() -> Array:
 	var out: Array = []
-	for b: Dictionary in bombs:
-		out.append({"item": b, "handle": HANDLE_BOMB, "direction": DIR_RIGHT,
-			"x": int(b["x"]), "y": int(b["y"]), "age": int(b["age"])})
 	for t: Dictionary in trails:
 		var th := HANDLE_TRAIL_LEFT if int(t["dir"]) < 0 else HANDLE_TRAIL_RIGHT
 		out.append({"item": t, "handle": th, "direction": DIR_RIGHT,
@@ -169,6 +175,7 @@ func reset_fight(camera: PixelCamera) -> void:
 	waves = []
 	trails = []
 	_initialized = false
+	_bomb_seq = 0
 
 
 func _init_fight(level: Level) -> void:
@@ -264,7 +271,9 @@ func _step_hover(level: Level) -> void:
 
 
 func _spawn_bomb(px: int, py: int) -> void:
+	_bomb_seq += 1
 	bombs.append({
+		"seq": _bomb_seq,
 		"x": px, "y": py,
 		"x_10": px * C.FANG_ARENA_TENTHS, "y_10": py * C.FANG_ARENA_TENTHS,
 		"vx_10": 0, "vy_10": 0,
