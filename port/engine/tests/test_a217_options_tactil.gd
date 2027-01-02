@@ -112,6 +112,10 @@ static func _tab(opt: OptionsScreen, index: int) -> void:
 	_tap(opt, opt.touch_view().tab_rect(index).get_center())
 
 
+static func _tab_id(opt: OptionsScreen, id: String) -> void:
+	_tab(opt, opt.visible_tab_ids().find(id))
+
+
 static func _result(err: String) -> Variant:
 	return true if err == "" else err
 
@@ -194,7 +198,7 @@ func test_cada_accion_suena_una_vez() -> Variant:
 	var s := UserSettings.active()
 	var err := ""
 
-	_tab(opt, 0)
+	_tab_id(opt, "video")
 	err += _heard("pestaña abierta", CURSOR)
 	_tap(opt, view.arrow_rect("scaling", 1).get_center())
 	err += _heard("flecha", CURSOR)
@@ -208,7 +212,7 @@ func test_cada_accion_suena_una_vez() -> Variant:
 	_tap(opt, _row(opt, "scaling"))
 	err += _heard("fila de flechas fuera de las flechas", "")
 
-	_tab(opt, 2)
+	_tab_id(opt, "game")
 	err += _heard("GAME", CURSOR)
 	view.reveal_row("music_volume")
 	for _i in 60:
@@ -232,7 +236,7 @@ func test_cada_accion_suena_una_vez() -> Variant:
 	_tap(opt, Vector2(1, 1))
 	err += _heard("toque fuera", "")
 
-	_tab(opt, 1)
+	_tab_id(opt, "controls")
 	err += _heard("CONTROLS", CURSOR)
 	view.reveal_row("stick_mode")
 	view.advance(1.0)
@@ -283,7 +287,7 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 	var opt := _options()
 	var view := opt.touch_view()
 	var err := ""
-	_tab(opt, 1)
+	_tab_id(opt, "controls")
 	if view.row_ids() != DIRECT_ROWS:
 		err += "móvil sin mando: %s; " % str(view.row_ids())
 	TouchAvailability.force_gamepad = true
@@ -334,7 +338,10 @@ func test_controles_segun_mando_y_plataforma() -> Variant:
 	pc.handle_input(_key(KEY_RIGHT))
 	pc.handle_input(_key(KEY_UP))
 	pc.handle_input(_key(KEY_DOWN))
-	pc.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
+	for _t in pc.visible_tab_ids().size():
+		if pc.visible_tab_ids()[pc.selected_tab] == "controls":
+			break
+		pc.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
 	if not pc.controls_tab().cell_hit_rect("up", OptionsScreen.COL_KEYBOARD).has_area():
 		err += "PC perdió la columna del teclado; "
 	pc.handle_input(_touch(Vector2(1, 1)))
@@ -349,27 +356,30 @@ func test_cambio_de_vista_y_botones_del_telefono() -> Variant:
 	var opt := _options()
 	var view := opt.touch_view()
 	var err := ""
-	_tab(opt, 2)
+	var game_idx := opt.visible_tab_ids().find("game")
+	var controls_idx := opt.visible_tab_ids().find("controls")
+	var video_idx := opt.visible_tab_ids().find("video")
+	_tab(opt, game_idx)
 	opt.handle_input(_key(KEY_VOLUMEUP))
 	if not view.visible:
 		err += "el volumen cambió a la clásica; "
 	opt.handle_input(_key(KEY_DOWN))
-	if view.visible or opt.selected_tab != 2 or not opt.tab_bar().visible:
+	if view.visible or opt.selected_tab != game_idx or not opt.tab_bar().visible:
 		err += "la tecla no dejó la clásica en la misma pestaña; "
 	var row := opt.selected_row
 	# El primer toque solo cambia de vista, aunque caiga sobre una pestaña.
-	var at := view.tab_rect(0).get_center()
+	var at := view.tab_rect(video_idx).get_center()
 	_tap(opt, at)
-	if not view.visible or opt.selected_tab != 2 or opt.selected_row != row:
+	if not view.visible or opt.selected_tab != game_idx or opt.selected_row != row:
 		err += "el primer toque activó algo; "
 	# De CONTROLS táctil a la clásica: CONTROLS, primera fila.
-	_tab(opt, 1)
+	_tab(opt, controls_idx)
 	opt.handle_input(_key(KEY_DOWN))
-	if opt.selected_tab != 1 or opt.selected_row > 1 or opt.touch_view().visible:
+	if opt.selected_tab != controls_idx or opt.selected_row > 1 or opt.touch_view().visible:
 		err += "clásica desde CONTROLS: tab=%d fila=%d; " % [opt.selected_tab, opt.selected_row]
 	# Cancelaciones: perder el foco corta el gesto y el parpadeo.
 	_tap(opt, Vector2(1, 1))
-	_tab(opt, 1)
+	_tab(opt, controls_idx)
 	opt.handle_input(_touch(_row(opt, "move_controls")))
 	view.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
 	opt.handle_input(_touch(_row(opt, "move_controls"), false))
@@ -390,7 +400,9 @@ func test_arrastre_inercia_y_tamano_de_pantalla() -> Variant:
 	var view := opt.touch_view()
 	var s := UserSettings.active()
 	var err := ""
-	_tab(opt, 1)
+	var video_idx := opt.visible_tab_ids().find("video")
+	var controls_idx := opt.visible_tab_ids().find("controls")
+	_tab(opt, controls_idx)
 	GameAudio.shared().stop_effects(true)
 	var from := _row(opt, "move_hud")
 	opt.handle_input(_touch(from))
@@ -409,7 +421,7 @@ func test_arrastre_inercia_y_tamano_de_pantalla() -> Variant:
 	if opt.capturing:
 		err += "arrastrar activó una celda; "
 
-	_tab(opt, 0)
+	_tab(opt, video_idx)
 	if view.scroll_position() != 0.0:
 		err += "al cambiar de pestaña no volvió arriba; "
 	var start := _row(opt, "scaling")
@@ -425,7 +437,7 @@ func test_arrastre_inercia_y_tamano_de_pantalla() -> Variant:
 	view.reveal_row("screen_size")
 	view.advance(1.0)
 	_tap(opt, view.arrow_rect("screen_size", 1).get_center())
-	if s.aspect == aspect or opt.selected_tab != 0 or not view.visible:
+	if s.aspect == aspect or opt.selected_tab != video_idx or not view.visible:
 		err += "SCREEN SIZE no cambió o perdió la pestaña; "
 	if view.panel_rect().end.x > opt.view_size.x:
 		err += "la vista no se recolocó; "
@@ -440,7 +452,7 @@ func test_editores_y_reset_tactil() -> Variant:
 	var opt := _options()
 	var view := opt.touch_view()
 	var err := ""
-	_tab(opt, 1)
+	_tab_id(opt, "controls")
 	GameAudio.shared().stop_effects(true)
 	for id: String in ["move_controls", "move_hud"]:
 		view.reveal_row(id)

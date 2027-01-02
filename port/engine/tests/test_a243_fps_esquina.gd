@@ -120,7 +120,7 @@ func test_fila_aparece_y_desaparece_en_opciones() -> Variant:
 		var before := opt.visible_row_ids()
 		var at := before.find("fps_counter")
 		if touch:
-			opt._on_touch_tab(0)
+			opt._on_touch_tab(opt.visible_tab_ids().find("video"))
 			opt._touch._on_toggled("fps_counter")
 		else:
 			opt._on_classic_row_clicked(at)
@@ -245,14 +245,24 @@ func test_video_con_todas_las_filas_no_se_corta() -> Variant:
 		var box := panel.box_size()
 		panel.set_box(Rect2i(Vector2i((width - box.x) / 2, 8), box))
 		var ids := opt.visible_row_ids()
-		if not ids.has("fps_position") or not ids.has("interface") or not ids.has("hud_style"):
-			result = "faltan filas: %s" % str(ids)
+		if not ids.has("fps_position") or not ids.has("interface"):
+			result = "faltan filas en VIDEO: %s" % str(ids)
 		for id: String in ids:
 			var row := opt.option_row(id)
 			if row != null and row.visible:
 				var err := _row_fits(row, view)
 				if err != "":
 					result = "opciones %d %s: %s" % [width, id, err]
+		opt._on_touch_tab(opt.visible_tab_ids().find("hud"))
+		var hud_ids := opt.visible_row_ids()
+		if not hud_ids.has("hud_style"):
+			result = "falta hud_style en HUD: %s" % str(hud_ids)
+		for id: String in hud_ids:
+			var row := opt.option_row(id)
+			if row != null and row.visible:
+				var err := _row_fits(row, view)
+				if err != "":
+					result = "opciones %d hud/%s: %s" % [width, id, err]
 		for id: String in panel.row_ids():
 			var row := panel.option_row(id)
 			if row != null and row.visible:

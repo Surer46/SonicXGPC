@@ -278,7 +278,10 @@ func test_captura_de_controles() -> Variant:
 	opt.auto_step = false
 	opt.auto_change_scene = false
 	opt.setup(Vector2i(427, 240), false, settings, CONFIG_PATH)
-	opt.handle_input(_pad(JOY_BUTTON_RIGHT_SHOULDER))
+	for _t in opt.visible_tab_ids().size():
+		if opt.visible_tab_ids()[opt.selected_tab] == "controls":
+			break
+		opt.handle_input(_pad(JOY_BUTTON_RIGHT_SHOULDER))
 	opt.handle_input(_key(KEY_ENTER))
 	var error := "" if opt.capturing else "no empezó la captura"
 	var before: Dictionary = settings.key_bindings.duplicate()

@@ -112,6 +112,10 @@ static func _tab(menu: PauseMenu, panel: PauseOptionsPanel, index: int) -> void:
 	_tap(menu, panel, panel.touch_view().tab_rect(index).get_center())
 
 
+static func _tab_id(menu: PauseMenu, panel: PauseOptionsPanel, id: String) -> void:
+	_tab(menu, panel, panel.visible_tab_ids().find(id))
+
+
 static func _row(panel: PauseOptionsPanel, id: String) -> Vector2:
 	return panel.touch_view().row_rect(id).get_center()
 
@@ -253,7 +257,7 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 	var s := UserSettings.active()
 	var err := ""
 
-	_tab(menu, panel, 0)
+	_tab_id(menu, panel, "video")
 	err += _heard("pestaña abierta", CURSOR)
 	_tap(menu, panel, view.arrow_rect("scaling", 1).get_center())
 	err += _heard("flecha", CURSOR)
@@ -265,7 +269,7 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 	_tap(menu, panel, _row(panel, "scaling"))
 	err += _heard("fila flechas fuera de flechas", "")
 
-	_tab(menu, panel, 2)
+	_tab_id(menu, panel, "game")
 	err += _heard("GAME", CURSOR)
 	view.reveal_row("music_volume")
 	for _i in 60:
@@ -284,7 +288,7 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 	_tap(menu, panel, Vector2(1, 1))
 	err += _heard("toque fuera", "")
 
-	_tab(menu, panel, 1)
+	_tab_id(menu, panel, "controls")
 	err += _heard("CONTROLS", CURSOR)
 	view.reveal_row("stick_mode")
 	view.advance(1.0)
@@ -332,7 +336,7 @@ func test_sonidos_y_volver_con_misma_imagen() -> Variant:
 	_tap(menu, null, menu.row_hit_rect("options").get_center())
 	menu.touch_view().advance(1.0)
 	panel = menu.options_panel() as PauseOptionsPanel
-	_tab(menu, panel, 1)
+	_tab_id(menu, panel, "controls")
 	GameAudio.shared().stop_effects(true)
 	menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
 	err += _heard("atrás Android OPTIONS", ACCEPT)
@@ -378,7 +382,7 @@ func test_screen_size_y_cambios_en_nivel() -> Variant:
 		err += "Sonic se movió en pausa; "
 
 	# SUPER STARS se guarda igual que en el menú.
-	_tab(menu, panel, 2)
+	_tab_id(menu, panel, "game")
 	var ss := s.super_stars
 	_tap(menu, panel, _row(panel, "super_stars"))
 	var saved := UserSettings.new()
@@ -420,7 +424,7 @@ func test_editores_sobre_partida_en_vivo() -> Variant:
 	var panel := _open_touch_options(menu)
 	panel.config_path = CONFIG
 	var view := panel.touch_view()
-	_tab(menu, panel, 1)
+	_tab_id(menu, panel, "controls")
 	for mode: String in ["move_controls", "move_hud"]:
 		if err != "":
 			break
@@ -457,7 +461,9 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 
 	# Sin mando: ajustes táctiles directos. Con mando en vivo: aparece la tabla.
 	const DIRECT := preload("res://engine/tests/test_a217_options_tactil.gd").DIRECT_ROWS
-	_tab(menu, panel, 1)
+	var controls_idx := panel.visible_tab_ids().find("controls")
+	var video_idx := panel.visible_tab_ids().find("video")
+	_tab(menu, panel, controls_idx)
 	if view.row_ids() != DIRECT:
 		err += "sin mando: %s; " % str(view.row_ids())
 	TouchAvailability.force_gamepad = true
@@ -510,9 +516,9 @@ func test_mando_en_vivo_botones_telefono_y_cambio_de_vista() -> Variant:
 		err += "clásica móvil CONTROLS mal: %s; " % str(panel.row_ids())
 
 	# Primer toque desde la clásica solo cambia de vista sin activar nada.
-	var at := view.tab_rect(0).get_center()
+	var at := view.tab_rect(video_idx).get_center()
 	_tap(menu, panel, at)
-	if not panel.is_touch_view() or panel.selected_tab != 1:
+	if not panel.is_touch_view() or panel.selected_tab != controls_idx:
 		err += "primer toque activó pestaña %d; " % panel.selected_tab
 
 	menu.free()
