@@ -41,6 +41,8 @@ func _snapshot(sc: Node2D) -> Dictionary:
 		var layer_node: Node2D = sc.decor.layer_nodes[idx]
 		var items: Array = []
 		for c in layer_node.get_children():
+			if not (c is Sprite2D):
+				continue
 			var s := c as Sprite2D
 			items.append([s.position, s.texture, s.region_enabled, s.region_rect])
 		decor_layers[idx] = {"z": layer_node.z_index, "items": items}
