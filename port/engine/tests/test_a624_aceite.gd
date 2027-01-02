@@ -168,7 +168,7 @@ func test_aceite_freno_caida_salto_y_muerte() -> Variant:
 		input.state.jump_pressed = true
 		lv.tick()
 		input.state = InputState.new()
-		if p.ysp != -C.OIL_POOL_JUMP_SPEED or not p.rolling or not sounds.has(C.OIL_POOL_JUMP_SOUND):
+		if p.ysp != -C.OIL_POOL_JUMP_SPEED or not p.rolling or not sounds.has(C.SAND_OIL_JUMP_SOUND):
 			errors += "salto aceite %s: ysp=%d roll=%s sounds=%s; " % [
 				CHAR_NAMES[cid], p.ysp, p.rolling, str(sounds)]
 
@@ -367,5 +367,44 @@ func test_dibujo_lejos_y_capa_de_tubeout() -> Variant:
 	if not saw_front:
 		errors += "tubeout no subio a L4 durante el viaje; "
 
+	_close(scene)
+	return true if errors == "" else errors
+
+
+func test_aceite_sonido_una_vez_por_pulsacion() -> Variant:
+	var scene := _open(ACT_1)
+	if scene == null:
+		return "no carga Acto 1"
+	var lv: Level = scene.level
+	var p: Player = scene.player
+	var input := p.input_source as _FixedInput
+	var pool := _find_leader(lv, "is_oil_pool_leader")
+	var sounds: Array = []
+	lv.sound_requested.connect(func(s: String) -> void:
+		if s == C.SAND_OIL_JUMP_SOUND:
+			sounds.append(s))
+	var errors := ""
+	pool.reset_spawn()
+	_place_player(lv, p, Vector2i(410, 910), 0, C.OIL_POOL_MAX_FALL_SPEED, false)
+	for t in 30:
+		input.state = InputState.new()
+		input.state.jump_held = true
+		input.state.jump_pressed = (t == 0)
+		p.y_sub = 910 << C.SUBPIXEL_SHIFT
+		p.ysp = C.OIL_POOL_MAX_FALL_SPEED
+		p.last_input = input.state.duplicate_state()
+		pool.step(lv)
+	if sounds.size() != 1:
+		errors += "salto mantenido en aceite: sonidos=%d esperado 1; " % sounds.size()
+	input.state = InputState.new()
+	p.last_input = input.state.duplicate_state()
+	pool.step(lv)
+	input.state.jump_held = true
+	input.state.jump_pressed = true
+	p.ysp = C.OIL_POOL_MAX_FALL_SPEED
+	p.last_input = input.state.duplicate_state()
+	pool.step(lv)
+	if sounds.size() != 2:
+		errors += "re-pulsacion en aceite: sonidos=%d esperado 2; " % sounds.size()
 	_close(scene)
 	return true if errors == "" else errors
