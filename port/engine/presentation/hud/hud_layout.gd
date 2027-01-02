@@ -88,7 +88,18 @@ static func load_default() -> HudLayout:
 	return out
 
 
-func piece(layout: String, piece_name: String) -> Dictionary:
+func theme_spec(theme: StringName) -> Dictionary:
+	var themes: Dictionary = data.get("temas", {})
+	var key := String(theme)
+	if themes.has(key):
+		return themes[key]
+	return themes.get("demo", {})
+
+
+func piece(layout: String, piece_name: String, theme: StringName = &"demo") -> Dictionary:
+	var overrides: Variant = theme_spec(theme).get("disposiciones", {}).get(layout, {})
+	if typeof(overrides) == TYPE_DICTIONARY and (overrides as Dictionary).has(piece_name):
+		return (overrides as Dictionary)[piece_name]
 	return data["disposiciones"][layout].get(piece_name, {})
 
 
@@ -120,8 +131,9 @@ func digits(object_name: String) -> Array:
 
 ## Punto de la pieza en píxeles de la vista. digit_size solo cuenta para las
 ## piezas que vienen de un Counter.
-func position_of(layout: String, piece_name: String, view: Vector2i, digit_size := Vector2i.ZERO) -> Vector2i:
-	var p := piece(layout, piece_name)
+func position_of(layout: String, piece_name: String, view: Vector2i,
+		digit_size := Vector2i.ZERO, theme: StringName = &"demo") -> Vector2i:
+	var p := piece(layout, piece_name, theme)
 	var anchor := str(p.get("ancla", "arriba_izquierda"))
 	var pos := Vector2i(int(p.get("x", 0)), int(p.get("y", 0)))
 	if p.has("gui"):

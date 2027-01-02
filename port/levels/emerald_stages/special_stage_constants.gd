@@ -356,6 +356,16 @@ const HUD_FADE_TICKS := 26
 ## antes: aquí el tiempo solo informa.
 const TIME_START := [125, 125, 125, 125, 125, 125, 150]
 const HUD_GOAL_WIDE_THRESHOLD := 100
+## Marcador clásico del original (frame 6, pantalla de 320x240).
+const OBJ_HUD_LABEL := "GUI_ScoreTimeRings "
+const OBJ_HUD_SLASH := "Active 60"
+const HUD_CLASSIC_LABEL_POS := Vector2(13.0, 53.0)
+const HUD_CLASSIC_SLASH_POS := Vector2(34.0, 109.0)
+const HUD_CLASSIC_RINGS_POS := Vector2(34.0, 118.0)
+const HUD_CLASSIC_GOAL_POS := Vector2(60.0, 127.0)
+const HUD_CLASSIC_RECT := Rect2(7.0, 88.0, 63.0, 39.0)
+## #84: con metas de tres cifras, la meta se corre a la derecha.
+const HUD_GOAL_WIDE_SHIFT_X := 10.0
 
 ## Botón de pausa táctil (decisión de Zuy, arriba y en el centro de la pantalla).
 const TOUCH_PAUSE_ANCHOR := TouchLayout.ANCHOR_TOP_CENTER
