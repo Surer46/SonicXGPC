@@ -20,7 +20,7 @@ var hud: SpecialStageHud = null
 var results_view: SpecialStageResultsView = null
 var audio_controller: SpecialStageAudio = null
 var touch_controls: TouchControls = null
-var pause_controller: SpecialStagePause = null
+var pause_controller: StagePause = null
 
 ## Estado de esmeraldas y puntuación de la partida en curso.
 var owned_emeralds: Array[bool] = []
@@ -101,11 +101,7 @@ func setup(
 	)
 	touch_controls.set_hidden_pieces(SpecialStageConstants.TOUCH_HIDDEN_PIECES)
 
-	if pause_controller == null:
-		pause_controller = SpecialStagePause.new()
-		pause_controller.name = "SpecialStagePause"
-		add_child(pause_controller)
-	pause_controller.setup(self, view_size)
+	_setup_pause()
 
 	if audio_controller == null:
 		audio_controller = SpecialStageAudio.new()
@@ -114,6 +110,23 @@ func setup(
 	_sync_touch()
 	_sync_top_clearance()
 	_setup_done = true
+
+
+func _setup_pause() -> void:
+	if pause_controller == null:
+		pause_controller = StagePause.new()
+		pause_controller.name = "StagePause"
+		add_child(pause_controller)
+	pause_controller.setup(view_size, {
+		"zone_label": "SPECIAL STAGE",
+		"act_label": "STAGE %d" % stage_number,
+		"title_texture_path": SpecialStageConstants.PAUSE_TITLE_TEXTURE,
+		"can_open": _can_open_pause,
+		"touch_controls": touch_controls,
+		"set_audio_paused": _set_audio_paused,
+		"stop_audio": _stop_stage_audio,
+		"resize_view": resize_view,
+	})
 
 
 func resize_view(p_size: Vector2i) -> void:
@@ -178,6 +191,28 @@ func _sync_top_clearance() -> void:
 			clearance = float(pr.end.y) + SpecialStageConstants.NOTICE_MIN_TOP_GAP
 	if view != null and view.entities != null:
 		view.entities.top_clearance_y = clearance
+
+
+func _can_open_pause() -> bool:
+	if run == null:
+		return false
+	if run.roads.start_fade_ticks < SpecialStageConstants.CARD_EXIT_END_TICK:
+		return false
+	if run.failing or run.emerald_reached or run.finished:
+		return false
+	if results != null and results.active:
+		return false
+	return true
+
+
+func _set_audio_paused(paused: bool) -> void:
+	if audio_controller != null:
+		audio_controller.set_paused(paused)
+
+
+func _stop_stage_audio() -> void:
+	if audio_controller != null:
+		audio_controller.stop_all_stage_audio()
 
 
 func _on_results_score_added(delta: int) -> void:

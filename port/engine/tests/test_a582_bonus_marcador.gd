@@ -256,10 +256,9 @@ func test_con_el_dedo_se_gira_se_frena_y_se_acelera() -> Variant:
 	var braked := PhysicsConstants.BONUS_FLIGHT_BOOST_SPEED - flight.speed > coast
 	_touch(controls, stick + Vector2(0, 30), false)
 
-	var asked := [0]
-	stage.pause_requested.connect(func() -> void: asked[0] += 1)
 	_touch(controls, Vector2(controls.piece_rect("pause").get_center()), true)
 	_touch(controls, Vector2(controls.piece_rect("pause").get_center()), false)
+	var paused := stage.pause_controller.is_paused and stage.pause_controller.menu.is_open()
 
 	controls.release_all()
 	_close(stage)
@@ -269,8 +268,8 @@ func test_con_el_dedo_se_gira_se_frena_y_se_acelera() -> Variant:
 				hidden_in_intro]
 	if not turned or not boosted or not braked:
 		return "girar %s, acelerar %s, frenar %s" % [turned, boosted, braked]
-	if asked[0] != 1:
-		return "avisos de pausa: %d" % asked[0]
+	if not paused:
+		return "el botón de pausa no abrió el menú"
 	return true
 
 
