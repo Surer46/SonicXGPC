@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 29 · cerradas 29 · por revisar 0 · en curso o en cola 0
-- **Tokens de la ronda:** 9 145 958
-- **Actualizado:** 2026-12-31 21:17
+- **Tareas:** 38 · cerradas 33 · por revisar 1 · en curso o en cola 4
+- **Tokens de la ronda:** 10 426 289
+- **Actualizado:** 2027-01-01 19:31
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -35,3 +35,14 @@
 | T603 | A610: Peak Panic 2: el jefe cangrejo de Fang, solo para Knuckles, obligatorio y sin verse antes de la pelea | aceptada | Claude Code | 5 | 615 925 | 23334 files changed, 1458984 insertions(+), 11384 deletions(-) | [auditoría](auditoria-2026-12-31-T603.md) |
 | T604 | A611: Peak Panic 2: el cangrejo de Fang siempre cortado por el borde de abajo de la pantalla | aceptada | Claude Code | 1 | 213 895 | 23336 files changed, 1459258 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2026-12-31-T604.md) |
 | T605 | A612: Peak Panic 2: el cangrejo de Fang, detrás del puente y con las piezas que le faltan en las tenazas | aceptada | Claude Code | 1 | 209 448 | 23345 files changed, 1461397 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2026-12-31-T605.md) |
+| T606 | A613: Peak Panic 2: Knuckles llega a Fang por la izquierda, sin retroceder, y la ruta se cierra con una pared de hielo del nivel | por revisar | Claude Code | 4 | 523 101 | 23349 files changed, 1462117 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2027-01-01-T606.md) |
+| T607 | A614: Peak Panic 1: las bombas de Fang salen por detrás de él | aceptada | Gemini | 1 | 239 679 | 23349 files changed, 1462011 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2027-01-01-T607.md) |
+| T608 | A615: Pinchos detrás del suelo y arietes de Final Fall 2 pegados a la pared | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T608.md) |
+| T609 | A616: La pausa de las fases especiales sirve también para los Bonus Stages | corriendo | Gemini Neon, DeepSeek | 2 | 0 | 23364 files changed, 1463328 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2027-01-01-T609.md) |
+| T610 | A617: Entrada a los Bonus Stages: estrella del Lamp Post, selector, fase y vuelta al acto | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T610.md) |
+| T611 | A618: Act Select en DEBUG: elegir entre Zonas Normales, Zonas Especiales y Zonas Bonus | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-01-T611.md) |
+| T612 | A619: Cosmic Chasm: clasificación de los objetos propios de la zona | aceptada | DeepSeek | 1 | 197 805 | 23349 files changed, 1462185 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2027-01-01-T612.md) |
+| T613 | A620: Borrador automático de la clasificación de colisión de una zona nueva | aceptada | NVIDIA API | 1 | 209 288 | 23349 files changed, 1462225 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2027-01-01-T613.md) |
+| T614 | A621: Guía de Cosmic Chasm: el suelo que se arma solo | aceptada | Gemini Helium | 1 | 110 458 | 23347 files changed, 1461891 insertions(+), 11385 deletions(-) | [auditoría](auditoria-2027-01-01-T614.md) |
+
+Por revisar: T606 (el veredicto va en la auditoría de cada tarea).
