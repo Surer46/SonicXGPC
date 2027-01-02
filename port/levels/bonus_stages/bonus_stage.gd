@@ -67,7 +67,7 @@ func setup(phase_number: int, character: int, p_view_size: Vector2i,
 			_read_json(BonusRun.ANIMATIONS_PATH)["objects"], character, image)
 	hud = BonusHud.new()
 	add_child(hud)
-	hud.setup(run, stages["hud"], image, view_size)
+	hud.setup(run, stages["hud"], image, view_size, character)
 	results_view = BonusResultsView.new()
 	add_child(results_view)
 	results_view.setup(run, stages["hud"], character, image, view_size)
