@@ -280,3 +280,40 @@ func test_classic_conserva_los_mismos_recortes() -> Variant:
 				or a["rect"] != e["rect"] or a["mod"] != e["mod"]:
 			return "recorte %d distinto: %s vs %s" % [i, a, e]
 	return true
+
+
+func test_score_columnas_fijas_1_5_y_7_cifras() -> Variant:
+	for view: Vector2i in [Vector2i(320, 240), Vector2i(427, 240)]:
+		var stage := _stage(view)
+		var shift := view.x - 427
+		var want_label_x := float(308 + shift)
+		var want_plate_x := want_label_x - 4.0
+		var want_right_x := float(413 + shift)
+		var problem := ""
+		var first_plate := Rect2()
+		for score: int in [5, 12345, 1234560]:
+			stage.run.score = score
+			var blits := stage.hud.blits()
+			var label := _bounds(blits, "score_label")
+			var digits := _bounds(blits, "score")
+			var plate := _bounds(blits, "score_plate")
+			var time_disc := _bounds(blits, "time_disc")
+			var orbs_disc := _bounds(blits, "orbs_disc")
+			if first_plate.size == Vector2.ZERO:
+				first_plate = plate
+			if label.position.x != want_label_x:
+				problem = "%s score=%d label.x=%s != %s" % [view, score, label.position.x, want_label_x]
+			elif digits.end.x != want_right_x:
+				problem = "%s score=%d digits.end.x=%s != %s" % [view, score, digits.end.x, want_right_x]
+			elif plate != first_plate or plate.position.x != want_plate_x:
+				problem = "%s score=%d plate=%s (esperado fijo en x=%s)" % [view, score, plate, want_plate_x]
+			elif digits.position.x <= label.end.x:
+				problem = "%s score=%d SCORE pegado a cifras: %s vs %s" % [view, score, label, digits]
+			elif plate.intersects(time_disc) or plate.intersects(orbs_disc):
+				problem = "%s score=%d placa toca disco: %s" % [view, score, plate]
+			if problem != "":
+				break
+		_close(stage)
+		if problem != "":
+			return problem
+	return true

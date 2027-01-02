@@ -14,6 +14,7 @@ const KIND_ONCE := &"once"
 const KIND_BUBBLE := &"bubble"
 ## Chispa del escudo eléctrico (#945-#948): avanza en línea recta y se desvanece.
 const KIND_LIGHTNING_STAR := &"lightning_star"
+const KIND_BOOST_STAR := &"boost_star"
 
 ## Fusion: dirección 0 = derecha, 16 = izquierda.
 const DIR_RIGHT := 0
@@ -43,6 +44,8 @@ const ANIM_SUPER_BOOM := 4
 ## #724: se destruye al terminar la animación 0.
 const HANDLE_BOOST_STAR := 903
 const ANIM_BOOST_STAR := 0
+const INVINCIBLE_STAR_SPREAD := 32
+const INVINCIBLE_STAR_OFFSET := -16
 
 ## Estela cian del boost (A44, A73; referencia: Sonic XG Time Attack).
 ## Tres copias del sprite actual de Sonic tintadas en cian y semitransparentes
@@ -76,23 +79,10 @@ const DIRECTION_KEY_HANDLE_STRIDE := 1000000
 const DIRECTION_KEY_ANIM_STRIDE := 1000
 
 # --- 2. Polvo: frenado (derrape), spindash y peel-out ------------------------
-## 'Effects_Dust01' (handle 462, anim 4, 10 imágenes, vel 18, repeat 1 -> 56 ticks).
-## - Frenado (M == 4): F9 G191 #1776-#1777 (F10 G186 #1691-#1692), at (0, 13),
-##   pulso ((Master_Level.Z / 20) mod 2) == 0 con Special -7 (Z suma 1000/60 ms
-##   por tick en #1834, división entera: 16 * t), vel 4 (0.5 px/tick), dir al azar
-##   entre direction(448) = {6, 7, 8} (der) o direction(224) = {5, 6, 7} (izq).
-## - Peel-out (M == 199, CS.G > 40): F9 G3 #47-#48 (F10 G2 #49-#50), at (0, 16),
-##   vel inicial 9 (1.125 px/tick, Bouncing Ball en el .mfa), dir al azar entre
-##   direction(63488) = {11..15} (der) o direction(62) = {1..5} (izq).
-## - Ambos nacen delante de Sonic (Z_FRONT + z_off) y con su Y trasladada desde
-##   los pies de Fusion (14 px) a los del port (height_radius + FLOOR_GAP = 20).
-## - El original no tiene polvo al aterrizar.
+## 'Effects_Dust01' (462, anim 4, 10 imág., vel 18, repeat 1 -> 56 ticks).
 const HANDLE_DUST := 462
 const ANIM_DUST := 4
-## En el original (.mfa) los pies de Sonic están 14 px bajo su centro; en el port
-## están en height_radius + PlayerAnimator.FLOOR_GAP (20 px de pie).
 const FUSION_FOOT_OFFSET_Y := 14
-## Fusion divide el círculo en 32 direcciones (11.25° por paso, 0 = derecha, antihorario).
 const FUSION_DIR_COUNT := 32
 const SKID_DUST_OFFSET := Vector2i(0, 13)
 const SKID_DUST_DIRS_RIGHT: Array[int] = [6, 7, 8]
@@ -101,125 +91,70 @@ const SKID_DUST_SPEED := 4
 const PEELOUT_DUST_DIRS_RIGHT: Array[int] = [11, 12, 13, 14, 15]
 const PEELOUT_DUST_DIRS_LEFT: Array[int] = [1, 2, 3, 4, 5]
 const PEELOUT_DUST_SPEED := 9
-## Pulso de #1776/#1777: Master_Level.Z suma 1000/60 ms por tick (#1834). La
-## división es entera, como en Fusion: 1000 / 60 = 16 ms por tick.
 const SKID_PULSE_MS_NUM := 1000
 const SKID_PULSE_MS_DEN := 60
 const SKID_PULSE_MS_PER_TICK := SKID_PULSE_MS_NUM / SKID_PULSE_MS_DEN
 const SKID_PULSE_DIV := 20
-
-## Polvo del spindash: 'Active 66' (handle 344, anim 0, 7 imágenes, vel 40,
-## repeat 0 = bucle). F9 G192 #1780-#1781, #1784-#1785 (F10 G187 #1695-#1700):
-## - Mirando der (Q == 1, #1780): dir 16 (65536), pos (-4, 13).
-## - Mirando izq (Q == -1, #1781): dir 0 (1), pos (5, 13).
-## - Se oculta cuando M != 5 (#1784); delante de Sonic (#1785, code=57).
+## Polvo del spindash: 'Active 66' (344, anim 0, 7 imág., vel 40, bucle).
 const HANDLE_SPINDASH_DUST := 344
 const ANIM_SPINDASH_DUST := 0
 const SPINDASH_DUST_OFFSET_RIGHT := Vector2i(-4, 13)
 const SPINDASH_DUST_OFFSET_LEFT := Vector2i(5, 13)
 
 # --- 3. Escudos visibles (F9 G116-G119 #991-#1034; F10 equivalente) ----------
-## Escudo normal (G116 #992-#994): 'Shield_Normal' (242, anim 0, 7 imág., vel
-## 50, bucle). El original usaba (X + 2, Y - 4), que era un defecto (sus 7
-## imágenes ya tienen el centro en hotspot + (0, -2)); se centra en (0, 0) de
-## pie y (0, 2) en bola, como el eléctrico. Delante (code=57). #2302
-## (F10 #2239): semitransparente, alpha (128 - 75) / 128.
-## #2299 (F10 #2236): con invencibilidad no se dibuja ninguno de los cuatro.
+## Escudo normal (242, anim 0, 7 imág., vel 50, bucle), delante (#2302 alfa 53/128).
 const HANDLE_SHIELD_NORMAL := 242
 const SHIELD_NORMAL_OFFSET := Vector2i(0, 0)
 const SHIELD_NORMAL_ROLL_OFFSET := Vector2i(0, 2)
-## Escudo de fuego (G117 #997-#998, #1003-#1004): dos capas:
-## - 'Shield_Flame_Back' (471, anim 0, 18 imág., vel 40, bucle) detrás de Sonic
-##   (code=59 -> Z_BACK).
-## - 'Shield_Flame_Front' (1003, anim 0, 18 imág., vel 40, bucle) delante de
-##   Sonic (code=57 -> Z_FRONT).
-## Posición: (0, -1) en bola (anim 7, #997), (0, -4) en el resto (#998).
-## Oculto con invencibilidad (#1003).
+## Escudo de fuego: back (471) detrás, front (1003) delante (18 imág., vel 40).
 const HANDLE_SHIELD_FLAME_BACK := 471
 const HANDLE_SHIELD_FLAME_FRONT := 1003
 const SHIELD_FLAME_OFFSET := Vector2i(0, -4)
 const SHIELD_FLAME_ROLL_OFFSET := Vector2i(0, -1)
-## Escudo eléctrico (G118 #1014-#1017): 'Shield_Magnetic' (311, anim 0, 16
-## imág., vel 40, bucle), delante (code=57). Posición: (0, 0) en bola (#1014),
-## (0, -2) en el resto (#1015). Oculto con invencibilidad (#1016).
+## Escudo eléctrico (311, 16 imág., vel 40, bucle), delante.
 const HANDLE_SHIELD_MAGNETIC := 311
 const SHIELD_MAGNETIC_OFFSET := Vector2i(0, -2)
 const SHIELD_MAGNETIC_ROLL_OFFSET := Vector2i(0, 0)
-## Escudo de agua (G119 #1030-#1034): 'Shield_Aquatic' (1012, anim 0, 18 imág.,
-## vel 40, bucle), delante (code=57). Los valores del original (#1030: (0, 0)
-## de pie; #1031: (0, 5) en bola) eran un defecto: sus imágenes tienen el centro
-## en hotspot + (0, -6), dejando fuera los pies de Sonic. Se centra en (0, 4)
-## de pie y (0, 6) en bola, igual que el eléctrico y el azul. Oculto con
-## invencibilidad (#1033).
+## Escudo de agua (1012, 18 imág., vel 40, bucle), delante.
 const HANDLE_SHIELD_AQUATIC := 1012
 const SHIELD_AQUATIC_OFFSET := Vector2i(0, 4)
 const SHIELD_AQUATIC_ROLL_OFFSET := Vector2i(0, 6)
 const ANIM_SHIELD := 0
-## Impulso del escudo de fuego (F10 #931-#936): anim 1 en 'Shield_Flame_Front'
-## (dir 0/16), 'Shield_Flame_Back' oculto hasta aterrizar o pasados 10 ticks
-## con ysp <= 0.
+## Impulso de fuego (F10 #931-#936) y caída del escudo de agua (F10 #961-#963).
 const ANIM_SHIELD_FIRE_DASH := 1
 const FIRE_DASH_MIN_TICKS := 10
-## Caída del escudo de agua (F10 #961-#963): anim 1 en 'Shield_Aquatic'.
 const ANIM_SHIELD_AQUA_DIVE := 1
-## Chispas del doble salto del escudo eléctrico (F10 #945-#948):
-## [object_handle, dirección de Fusion].
-const LIGHTNING_STARS: Array = [
-	[542, 28], # Lightning Star 1
-	[362, 0],  # Lightning Star 2
-	[301, 16], # Lightning Star 3
-	[179, 20], # Lightning Star 4
-]
+## Chispas del doble salto eléctrico (F10 #945-#948): [handle, dirección Fusion].
+const LIGHTNING_STARS: Array = [[542, 28], [362, 0], [301, 16], [179, 20]]
 const ANIM_LIGHTNING_STAR := 0
 const LIGHTNING_STAR_SPEED := 2.5
 const LIGHTNING_STAR_FADE_STEP := 3
 const LIGHTNING_STAR_FADE_MAX := 128
 
 # --- 4. Invencibilidad (estrellas) y zapatillas ------------------------------
-## Invencibilidad (F9 G149 #1201-#1203; F10 equivalente):
-## - 'Active 30' (handle 1068, anim 0, 3 imág., vel 25, repeat 1 -> 12 ticks).
-## - #1201: Timer every(50) (50 ms = 3 ticks a 60 Hz) mientras EvenMoreValues!
-##   AltVal(2:C) > 0 (p.invincible).
-## - #1202: X = X('Player') + Random(32) - 16, Y = Y('Player') + Random(32) - 16.
-## - #1203: se destruye al acabar la animación 0.
-## Nota: 'InvincibleMask' (1076, #1204-#1205) es una máscara de colisión oculta
-## (code=26), no un sprite visible. Zapatillas (G150 #1208-#1210): el original
-## no tiene estela ni afterimage.
+## Invencibilidad (F9 G149 #1201-#1203): 'Active 30' (1068, anim 0, 3 imág., vel 25).
 const HANDLE_INVINCIBLE_STAR := 1068
 const ANIM_INVINCIBLE_STAR := 0
 const INVINCIBLE_STAR_INTERVAL_TICKS := 3
 
 # --- 5. Agua: salpicadura y burbujas (A48a) ----------------------------------
-## Salpicadura al entrar o salir del agua (F9 G120 #1043, #1045; F10 G117 #969, #971):
-## 'Effects_WaterSplash' (handle 213, anim 4, 8 imágenes, vel 50, repeat 1 -> 16 ticks,
-## mezcla normal) en (X del jugador, altura del agua).
+## Salpicadura (213, anim 4, 8 imág., vel 50) y burbujas (1146/1154, OR -> ADD).
 const HANDLE_WATER_SPLASH := 213
 const ANIM_WATER_SPLASH := 4
-
-## Burbujas bajo el agua (F9 G195 #1798-#1801, #1815-#1820; F10 G190 #1713-#1716, #1730-#1735):
-## - 'Bubble Small' (handle 1146, anim 0, 1 imagen, mezcla OR -> ADD en Godot):
-##   creada por el jugador bajo el agua sin escudo de agua en (0, -10) cada 1600 ms
-##   (96 ticks, #1800) y cada 1000 ms (60 ticks, #1801).
-## - 'Bubble Small 2' (handle 1154, anim 0 -> 1, mezcla OR -> ADD): burbuja respirable
-##   de 'Active 48' (#1798), sin instancias colocadas en el layout de Acto 1/2.
 const HANDLE_BUBBLE_SMALL := 1146
 const HANDLE_BUBBLE_LARGE := 1154
 const ANIM_BUBBLE := 0
 const BUBBLE_OFFSET := Vector2i(0, -10)
 const BUBBLE_INTERVAL_A_TICKS := 96
 const BUBBLE_INTERVAL_B_TICKS := 60
-## #1816: velocidad Bouncing Ball Random(5) + 4 (1/8 px/tick hacia arriba).
 const BUBBLE_SPEED_BASE := 4
 const BUBBLE_SPEED_SPREAD := 5
 const FUSION_SPEED_TO_PX := 0.125
-## #1816 / #1817: AltVal C = 1 + Random(3) (grados/tick), D = 2 + Random(3) (amplitud px).
 const BUBBLE_PHASE_STEP_BASE := 1
 const BUBBLE_PHASE_STEP_SPREAD := 3
 const BUBBLE_AMP_BASE := 2
 const BUBBLE_AMP_SPREAD := 3
-## #1818: se destruye si Y < Y('General_Water_Horizon') + 5.
 const BUBBLE_SURFACE_MARGIN := 5
-## Tope de seguridad (< 600 ticks) para liberar burbujas en agua muy profunda.
 const BUBBLE_MAX_LIFE := 540
 
 
@@ -261,10 +196,9 @@ class Fx:
 
 
 var _level: Level = null
-## Efectos con edad propia, en orden de creación.
 var _timed: Array = []
-## Efectos acoplados al jugador mientras dure su estado (spindash, escudos).
 var _attached: Array = []
+var _bursts: Array = []
 var _pass := 0
 ## Jugadores con efecto_requested conectado: instance_id -> Player.
 var _connected := {}
@@ -294,11 +228,10 @@ var _rng := RandomNumberGenerator.new()
 func setup(level: Level) -> void:
 	_level = level
 	_rng.seed = VISUAL_RNG_SEED
+	BoostBurst.preload_textures()
 	_connect_players()
 
 
-## Un tick de dibujo, después del tick del nivel. near_rect y culling son los de
-## la vista de objetos.
 func tick(near_rect: Rect2i, culling: bool) -> void:
 	if _level == null or not is_instance_valid(_level):
 		return
@@ -306,14 +239,23 @@ func tick(near_rect: Rect2i, culling: bool) -> void:
 	_connect_players()
 	_watch_players()
 	_step_timed()
+	_step_bursts(near_rect, culling)
 	_drop_attached()
 	for fx: Fx in _timed + _attached:
 		_cull(fx, near_rect, culling)
 
 
-## Cuántos efectos hay vivos (temporales + acoplados).
 func count() -> int:
-	return _timed.size() + _attached.size()
+	return _timed.size() + _attached.size() + _bursts.size()
+
+
+func boost_bursts() -> Array:
+	return _bursts
+
+
+func boost_stars_of(p: Player) -> Array:
+	var pid := p.get_instance_id()
+	return _timed.filter(func(fx: Fx) -> bool: return fx.owner_id == pid and fx.kind == KIND_BOOST_STAR)
 
 
 ## Todos los efectos vivos (para pruebas).
@@ -392,6 +334,14 @@ func _prune_players() -> void:
 		if _super_stars.has(pid):
 			(_super_stars[pid] as SuperStars).free()
 			_super_stars.erase(pid)
+		var keep_bursts: Array = []
+		for b: BoostBurst in _bursts:
+			if b.owner_id == pid:
+				remove_child(b)
+				b.free()
+			else:
+				keep_bursts.append(b)
+		_bursts = keep_bursts
 
 
 ## Estrella de Super Sonic del jugador, o null si nunca la necesitó.
@@ -399,11 +349,9 @@ func super_stars_of(p: Player) -> SuperStars:
 	return _super_stars.get(p.get_instance_id())
 
 
-## Reparto aleatorio de #723 y #1202: Random(SPREAD) + OFFSET en cada eje.
-func _star_jitter() -> Vector2i:
-	var low := PhysicsC.CHAOS_DASH_STAR_OFFSET
-	var high := low + PhysicsC.CHAOS_DASH_STAR_SPREAD - 1
-	return Vector2i(_rng.randi_range(low, high), _rng.randi_range(low, high))
+## Reparto aleatorio: OFFSET..OFFSET+SPREAD-1 en cada eje.
+func _star_jitter(spread := INVINCIBLE_STAR_SPREAD, offset := INVINCIBLE_STAR_OFFSET) -> Vector2i:
+	return Vector2i(_rng.randi_range(offset, offset + spread - 1), _rng.randi_range(offset, offset + spread - 1))
 
 
 ## Elige una dirección de Fusion (0..31) al azar de `dirs` con `_rng` y devuelve
@@ -446,9 +394,31 @@ func _on_player_effect(effect_name: String, offset: Vector2i, facing_left: bool,
 	if effect_name == PhysicsC.PEELOUT_BOOM_EFFECT:
 		var spec := boom_spec_for(p, _level.frame_index)
 		_spawn(KIND_ONCE, int(spec["handle"]), int(spec["anim"]), dir, base, Vector2.ZERO, z, p)
+	elif effect_name == PhysicsC.CHAOS_DASH_BURST_EFFECT:
+		if p.character_id == PhysicsC.CHARACTER_SONIC and SuperSkin.is_drawn(p):
+			var spec := boom_spec_for(p, _level.frame_index)
+			_spawn(KIND_ONCE, int(spec["handle"]), int(spec["anim"]), dir, base, Vector2.ZERO, z, p)
+		else:
+			var burst := BoostBurst.new()
+			add_child(burst)
+			burst.setup(p.get_instance_id(), base, z)
+			_bursts.append(burst)
 	elif effect_name == PhysicsC.CHAOS_DASH_STAR_EFFECT:
-		_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + _star_jitter(),
-			Vector2.ZERO, z, p)
+		if p.character_id == PhysicsC.CHARACTER_SONIC and SuperSkin.is_drawn(p):
+			_spawn(KIND_ONCE, HANDLE_BOOST_STAR, ANIM_BOOST_STAR, DIR_RIGHT, base + _star_jitter(),
+				Vector2.ZERO, z, p)
+		else:
+			var sp := BoostBurst.make_star_sprite(z)
+			if sp != null:
+				var fx := Fx.new()
+				fx.kind = KIND_BOOST_STAR
+				fx.sprite = sp
+				var at := base + _star_jitter(PhysicsC.CHAOS_DASH_STAR_SPREAD, PhysicsC.CHAOS_DASH_STAR_OFFSET)
+				fx.x = float(at.x)
+				fx.y = float(at.y)
+				fx.owner_id = p.get_instance_id()
+				add_child(sp)
+				_timed.append(fx)
 	elif effect_name == PhysicsC.PEELOUT_DUST_EFFECT:
 		var dirs := PEELOUT_DUST_DIRS_LEFT if facing_left else PEELOUT_DUST_DIRS_RIGHT
 		var motion := _pick_fusion_motion(dirs, PEELOUT_DUST_SPEED)
@@ -830,6 +800,18 @@ func _spawn(kind: StringName, handle: int, anim: int, direction: int,
 	return fx
 
 
+func _step_bursts(near_rect: Rect2i, culling: bool) -> void:
+	var screen := _level.camera.screen_size() if _level.camera != null else Vector2i.ZERO
+	var keep: Array = []
+	for b: BoostBurst in _bursts:
+		if b.tick(near_rect, culling, screen):
+			keep.append(b)
+		else:
+			remove_child(b)
+			b.free()
+	_bursts = keep
+
+
 func _step_timed() -> void:
 	var keep: Array = []
 	for fx: Fx in _timed:
@@ -843,6 +825,11 @@ func _step_timed() -> void:
 
 ## Pone imagen y posición según la edad. false = terminado.
 func _update(fx: Fx) -> bool:
+	if fx.kind == KIND_BOOST_STAR:
+		if not BoostBurst.step_star_sprite(fx.sprite, fx.age):
+			return false
+		fx.sprite.position = Vector2(roundf(fx.x), roundf(fx.y))
+		return true
 	var steps := _steps(fx.data, fx.age - 1)
 	if fx.kind == KIND_ONCE:
 		var total := fx.data.frame_count() * maxi(fx.data.repeat, 1)

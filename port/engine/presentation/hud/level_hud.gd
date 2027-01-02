@@ -34,8 +34,9 @@ const ICON_OBJECT := 388
 ## lista "digits" de gui.json.
 const DIGIT_WIDTH := 9
 const DIGIT_HEIGHT := 13
-## timerdivider (1029): el signo " (8 × 6).
+## timerdivider (1029): el signo " (8 × 6, hotspot 4,3).
 const DIVIDER_IMAGE := 55
+const DIVIDER_HOTSPOT := Vector2i(4, 3)
 const QUOTE_WIDTH := 8
 ## Piezas con número.
 const NUMBER_PIECES := ["score", "tiempo", "anillos", "vidas"]
@@ -85,7 +86,16 @@ var style := Style.PLUS:
 		if p_style == style:
 			return
 		style = p_style
-		if is_instance_valid(target) and _level != null:
+		if is_instance_valid(target) and _level != null and not _digits.is_empty():
+			_refresh()
+## Tema visual del HUD en niveles (A631): clave en hud_layouts.json ("demo", "classic", …).
+var theme: StringName = &"demo":
+	set(p_theme):
+		if p_theme == theme:
+			return
+		theme = p_theme
+		time_text = ""
+		if is_instance_valid(target) and _level != null and not _digits.is_empty():
 			_refresh()
 ## Disposición en uso ("pc" o "movil").
 var layout_name := HudLayout.PC
@@ -159,6 +169,14 @@ static func format_time(ticks: int) -> String:
 	return "%d'%02d\"%02d" % [minutes, seconds, centis]
 
 
+## "M\"SS" del juego original para ticks de 60 Hz (sin centésimas ni apóstrofo).
+static func format_time_original(ticks: int) -> String:
+	var t := clampi(ticks, 0, MAX_DISPLAY_TICKS)
+	var minutes := t / TICKS_PER_MINUTE
+	var seconds := (t / TICKS_PER_SECOND) % TICKS_PER_SECOND
+	return "%d\"%02d" % [minutes, seconds]
+
+
 ## Arma el HUD y lo dibuja por primera vez. false si faltan gráficos o nivel.
 ## La disposición es la de HudLayout.choose() para este equipo.
 ## Acepta Level/Player o cualquier par que cumpla la interfaz mínima (tamaño de
@@ -229,6 +247,10 @@ func step_setup() -> bool:
 			icon = _new_sprite(self, "Icon")
 			score_node = _new_field("Score")
 			time_node = _new_field("Time")
+			# Prepara los 7 glifos de M'SS"CC para que cambiar de tema en vivo no cree nodos.
+			for i in 7:
+				var glyph := _new_sprite(time_node, "Glyph%d" % i)
+				glyph.visible = false
 			rings_node = _new_field("Rings")
 			lives_node = _new_field("Lives")
 			pause_button = _new_plate("Pause", "pausa")
@@ -242,6 +264,7 @@ func step_setup() -> bool:
 		SetupPhase.LAYOUT:
 			_blink_ticks = -1
 			style = Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
+			theme = UserSettings.hud_theme_name(UserSettings.active().hud_levels)
 			UserSettings.subscribe(self, _apply_settings_from_user)
 			_prepare_recolors()
 			var ok := set_layout(HudLayout.choose(
@@ -281,9 +304,11 @@ func sync_touch_layout() -> void:
 
 func _apply_settings_from_user() -> void:
 	var target_style := Style.CLASSIC if UserSettings.is_classic_hud() else Style.PLUS
-	if style != target_style:
-		style = target_style
-	elif is_instance_valid(target) and _level != null:
+	var target_theme := UserSettings.hud_theme_name(UserSettings.active().hud_levels)
+	var changed := style != target_style or theme != target_theme
+	style = target_style
+	theme = target_theme
+	if not changed and is_instance_valid(target) and _level != null:
 		_refresh()
 
 
@@ -329,27 +354,36 @@ func group_rect(group_id: String) -> Rect2i:
 			var rect := Rect2i()
 			for row: String in ROW_PIECES:
 				if plates.has(row):
-					var r: Rect2i = (plates[row] as HudPlate).rect
-					rect = r if rect.size == Vector2i.ZERO else rect.merge(r)
+					var plate := plates[row] as HudPlate
+					if plate.visible:
+						rect = plate.rect if rect.size == Vector2i.ZERO else rect.merge(plate.rect)
 			if panel != null and panel.texture != null:
 				var pr := Rect2i(Vector2i(panel.position), Vector2i(panel.texture.get_size()))
 				rect = pr if rect.size == Vector2i.ZERO else rect.merge(pr)
+			if not _theme_has_plates():
+				for field: Node2D in [score_node, time_node, rings_node]:
+					rect = _merge_field_rect(rect, field)
 			return rect
 		"lives":
 			var rect := Rect2i()
 			if icon != null and icon.texture != null:
 				rect = Rect2i(Vector2i(icon.position), Vector2i(icon.texture.get_size()))
-			if lives_node != null:
-				for child in lives_node.get_children():
-					var sp := child as Sprite2D
-					if sp != null and sp.visible and sp.texture != null:
-						var gr := Rect2i(Vector2i(lives_node.position + sp.position), Vector2i(sp.texture.get_size()))
-						rect = gr if rect.size == Vector2i.ZERO else rect.merge(gr)
-			return rect
+			return _merge_field_rect(rect, lives_node)
 		"effects":
 			return effects.rect if effects != null else Rect2i()
 		_:
 			return Rect2i()
+
+
+static func _merge_field_rect(rect: Rect2i, field: Node2D) -> Rect2i:
+	if field == null or not field.visible:
+		return rect
+	for child in field.get_children():
+		var sp := child as Sprite2D
+		if sp != null and sp.visible and sp.texture != null:
+			var gr := Rect2i(Vector2i(field.position + sp.position), Vector2i(sp.texture.get_size()))
+			rect = gr if rect.size == Vector2i.ZERO else rect.merge(gr)
+	return rect
 
 
 ## Cambia de disposición y redibuja. false si no existe o faltan sus dígitos.
@@ -461,34 +495,34 @@ func _refresh() -> void:
 	_show_frame(panel, d, pframe, layouts.position_of(layout_name, "rotulos", view) + off_stats,
 			_recolored_texture(d.textures[pframe], character_name))
 
-	var at := layouts.position_of(layout_name, "score", view, digit) + off_stats
+	var at := layouts.position_of(layout_name, "score", view, digit, theme) + off_stats
 	var text := str(maxi(_target_int(target, "score"), 0))
 	var rewrite := text != score_text
 	score_text = text
 	_write(score_node, "score", text, at.x - text.length() * DIGIT_WIDTH, rewrite)
 	score_node.position = Vector2(0, at.y)
-	at = layouts.position_of(layout_name, "tiempo", view, digit) + off_stats
-	text = format_time(_target_int(target, "act_time"))
-	rewrite = text != time_text
-	time_text = text
-	_write(time_node, "tiempo", text, at.x, rewrite)
-	time_node.position = Vector2(0, at.y)
-	at = layouts.position_of(layout_name, "anillos", view, digit) + off_stats
+	_refresh_time(view, digit, off_stats)
+	at = layouts.position_of(layout_name, "anillos", view, digit, theme) + off_stats
 	text = str(maxi(_target_int(target, "rings"), 0))
 	rewrite = text != rings_text
 	rings_text = text
 	_write(rings_node, "anillos", text, at.x - text.length() * DIGIT_WIDTH, rewrite)
 	rings_node.position = Vector2(0, at.y)
-	at = layouts.position_of(layout_name, "vidas", view, digit) + off_lives
+	at = layouts.position_of(layout_name, "vidas", view, digit, theme) + off_lives
 	text = str(maxi(_target_int(target, "lives"), 0))
 	rewrite = text != lives_text
 	lives_text = text
 	_write(lives_node, "vidas", text, at.x - text.length() * DIGIT_WIDTH, rewrite)
 	lives_node.position = Vector2(0, at.y)
 
+	var show_plates := _theme_has_plates()
 	var fields := {"score": score_node, "tiempo": time_node, "anillos": rings_node}
 	for row: String in ROW_PIECES:
-		_place_plate(plates[row], row, fields[row], view, off_stats)
+		var plate: HudPlate = plates[row]
+		plate.visible = show_plates
+		if show_plates:
+			_place_plate(plate, row, fields[row], view, off_stats)
+	time_node.visible = true
 	_hide_time_without_clock()
 
 	var pause := layouts.piece(layout_name, "pausa")
@@ -516,13 +550,67 @@ func _refresh_effects(safe: Rect2i, off_stats: Vector2i, off_effects: Vector2i) 
 		UserSettings.EffectHudStyle.COMPACT:
 			var side := UserSettings.active().effect_hud_side
 			var pause := _pause_rect()
+			var score_y := layouts.position_of(layout_name, "placa_score", view).y + off_stats.y
 			var home := EffectHud.compact_home(layouts, side, safe,
 					layouts.position_of(layout_name, "placa_anillos", view) + off_stats,
-					(plates["score"] as HudPlate).rect.position.y, pause)
+					score_y, pause)
 			# off_effects ya trae el origen del área segura, que home no necesita.
 			effects.show_compact(target, safe, home + off_effects - safe.position,
 					_occupied_rects(pause), side == UserSettings.EffectHudSide.TOP_RIGHT,
 					_recolored_spike_panel())
+
+
+func _refresh_time(view: Vector2i, digit: Vector2i, off_stats: Vector2i) -> void:
+	var fmt := str(layouts.theme_spec(theme).get("formato_tiempo", "centis"))
+	if fmt == "original":
+		var min_at := layouts.position_of(layout_name, "tiempo_minutos", view, digit, theme) + off_stats
+		var div_at := layouts.position_of(layout_name, "tiempo_separador", view, digit, theme) + off_stats
+		var sec_at := layouts.position_of(layout_name, "tiempo_segundos", view, digit, theme) + off_stats
+		var text := format_time_original(_target_int(target, "act_time"))
+		var rewrite := text != time_text
+		time_text = text
+		_write_original_time(text, min_at, div_at, sec_at, rewrite)
+		return
+	var at := layouts.position_of(layout_name, "tiempo", view, digit, theme) + off_stats
+	var text := format_time(_target_int(target, "act_time"))
+	var rewrite := text != time_text
+	time_text = text
+	_write(time_node, "tiempo", text, at.x, rewrite)
+	time_node.position = Vector2(0, at.y)
+
+
+func _write_original_time(text: String, min_at: Vector2i, div_at: Vector2i,
+		sec_at: Vector2i, rewrite: bool) -> void:
+	time_node.position = Vector2(0, min_at.y)
+	var parts := text.split("\"")
+	var mins := parts[0]
+	var secs := parts[1]
+	var positions := [
+		Vector2(min_at.x - mins.length() * DIGIT_WIDTH, 0),
+		Vector2(div_at.x - DIVIDER_HOTSPOT.x, div_at.y - DIVIDER_HOTSPOT.y - min_at.y),
+		Vector2(sec_at.x - secs.length() * DIGIT_WIDTH, sec_at.y - min_at.y),
+		Vector2(sec_at.x - (secs.length() - 1) * DIGIT_WIDTH, sec_at.y - min_at.y),
+	]
+	if rewrite:
+		while time_node.get_child_count() < text.length():
+			_new_sprite(time_node, "Glyph%d" % time_node.get_child_count())
+	for i in time_node.get_child_count():
+		var sprite := time_node.get_child(i) as Sprite2D
+		sprite.visible = i < text.length()
+		if not sprite.visible:
+			continue
+		sprite.position = positions[i]
+		if rewrite:
+			var c := text[i]
+			sprite.texture = _quote if c == "\"" else _digits["tiempo"][c.to_int()]
+
+
+func _theme_has_plates() -> bool:
+	return layouts == null or bool(layouts.theme_spec(theme).get("placas", true))
+
+
+func _theme_allows_character_spikes() -> bool:
+	return layouts == null or bool(layouts.theme_spec(theme).get("puas_personaje", true))
 
 
 ## Imagen del rótulo con anillos: de ella sale la púa de la fila compacta.
@@ -558,12 +646,17 @@ func _touch_controls() -> TouchControls:
 ## Lo que la fila compacta no puede tapar.
 func _occupied_rects(pause: Rect2i) -> Array[Rect2i]:
 	var out: Array[Rect2i] = []
-	for row: String in ROW_PIECES:
-		var plate: HudPlate = plates[row]
-		if plate.visible:
-			# Las púas montan sobre la fila de encima, como en el rótulo.
-			var overlap := -EffectHud.compact_bounds(layouts).position.y
-			out.append(plate.rect.grow_individual(0, 0, 0, -overlap))
+	var overlap := -EffectHud.compact_bounds(layouts).position.y
+	if _theme_has_plates():
+		for row: String in ROW_PIECES:
+			var plate: HudPlate = plates[row]
+			if plate.visible:
+				# Las púas montan sobre la fila de encima, como en el rótulo.
+				out.append(plate.rect.grow_individual(0, 0, 0, -overlap))
+	else:
+		var stats := group_rect("stats")
+		if stats.has_area():
+			out.append(stats.grow_individual(0, 0, 0, -overlap))
 	for area: Rect2i in [pause, group_rect("lives"), _enclosing(ScreenOverlay.shown_rect)]:
 		if area.has_area():
 			out.append(area)
@@ -675,7 +768,7 @@ func _character_name() -> String:
 ## `layouts.emblem_swap` (PLUS), o la misma textura intacta (CLASSIC, o un
 ## personaje sin swap, p. ej. Sonic).
 func _recolored_texture(texture: Texture2D, character_name: String) -> Texture2D:
-	if style == Style.CLASSIC:
+	if style == Style.CLASSIC or not _theme_allows_character_spikes():
 		return texture
 	return _swapped_texture(texture, character_name)
 

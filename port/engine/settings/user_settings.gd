@@ -10,6 +10,9 @@ extends RefCounted
 ## y presentación (HUD, animador, capa de scanlines/FPS) mediante suscriptores.
 
 enum HudStyle { PLUS, CLASSIC }
+## Estilo visual del marcador por modo (A631). Preparado para añadir nuevos
+## estilos en el enum y en HUD_THEME_NAMES sin tocar condiciones.
+enum HudTheme { DEMO, CLASSIC, CUSTOM }
 enum AnimationStyle { SMOOTH, CLASSIC }
 enum CameraStyle { SONIC_CD, STATIC }
 enum BackgroundStyle { ORIGINAL, REMAKE }
@@ -92,6 +95,11 @@ const HUD_STYLE_NAMES := {
 	"plus": HudStyle.PLUS,
 	"classic": HudStyle.CLASSIC,
 }
+const HUD_THEME_NAMES := {
+	"demo": HudTheme.DEMO,
+	"classic": HudTheme.CLASSIC,
+}
+const HUD_MODE_PROPERTIES := ["hud_levels", "hud_special", "hud_bonus"]
 const ANIMATION_NAMES := {
 	"smooth": AnimationStyle.SMOOTH,
 	"classic": AnimationStyle.CLASSIC,
@@ -146,6 +154,9 @@ var fps_position: FpsPosition = FpsPosition.BOTTOM_RIGHT
 ## Cuánto se movió el contador desde cada esquina (A343): FpsPosition -> Vector2i.
 var fps_offsets: Dictionary = {}
 var hud_style: HudStyle = HudStyle.PLUS
+var hud_levels: HudTheme = HudTheme.DEMO
+var hud_special: HudTheme = HudTheme.DEMO
+var hud_bonus: HudTheme = HudTheme.DEMO
 var effect_hud_style: EffectHudStyle = EffectHudStyle.CLASSIC
 var effect_hud_side: EffectHudSide = EffectHudSide.TOP_RIGHT
 var animation: AnimationStyle = AnimationStyle.CLASSIC
@@ -209,6 +220,26 @@ static func is_classic_hud() -> bool:
 	return active().hud_style == HudStyle.CLASSIC
 
 
+static func hud_theme_name(value: HudTheme) -> StringName:
+	var found: Variant = HUD_THEME_NAMES.find_key(value)
+	return StringName(str(found)) if found != null else &"demo"
+
+
+func global_hud_style() -> HudTheme:
+	var first: HudTheme = hud_levels
+	for key: String in HUD_MODE_PROPERTIES:
+		if get(key) != first:
+			return HudTheme.CUSTOM
+	return first
+
+
+func set_global_hud_style(value: HudTheme) -> void:
+	if HUD_THEME_NAMES.find_key(value) == null:
+		return
+	for key: String in HUD_MODE_PROPERTIES:
+		set(key, value)
+
+
 static func is_super_stars_enabled() -> bool:
 	return active().super_stars
 
@@ -267,6 +298,7 @@ func reset_to_defaults() -> void:
 	fps_position = FpsPosition.BOTTOM_RIGHT
 	fps_offsets.clear()
 	hud_style = HudStyle.PLUS
+	set_global_hud_style(HudTheme.DEMO)
 	effect_hud_style = EffectHudStyle.CLASSIC
 	effect_hud_side = EffectHudSide.TOP_RIGHT
 	animation = AnimationStyle.CLASSIC
@@ -481,6 +513,12 @@ func load_from(path: String = ScreenMode.config_path) -> bool:
 		var raw_hud_style: Variant = cfg.get_value(SECTION_VIDEO, KEY_HUD_STYLE)
 		if typeof(raw_hud_style) == TYPE_STRING and HUD_STYLE_NAMES.has(raw_hud_style):
 			hud_style = HUD_STYLE_NAMES[raw_hud_style]
+
+	for key: String in HUD_MODE_PROPERTIES:
+		if cfg.has_section_key(SECTION_VIDEO, key):
+			var raw_theme: Variant = cfg.get_value(SECTION_VIDEO, key)
+			if typeof(raw_theme) == TYPE_STRING and HUD_THEME_NAMES.has(raw_theme):
+				set(key, HUD_THEME_NAMES[raw_theme])
 
 	_load_effect_hud_from(cfg)
 	_load_game_from(cfg)
@@ -724,6 +762,8 @@ func save_to(path: String = ScreenMode.config_path) -> bool:
 	for corner: String in FPS_POSITION_NAMES:
 		cfg.set_value(SECTION_VIDEO, KEY_FPS_OFFSET + corner, fps_offset(FPS_POSITION_NAMES[corner]))
 	cfg.set_value(SECTION_VIDEO, KEY_HUD_STYLE, HUD_STYLE_NAMES.find_key(hud_style))
+	for key: String in HUD_MODE_PROPERTIES:
+		cfg.set_value(SECTION_VIDEO, key, HUD_THEME_NAMES.find_key(get(key)))
 	cfg.set_value(SECTION_VIDEO, KEY_EFFECT_HUD_STYLE,
 			EFFECT_HUD_STYLE_NAMES.find_key(effect_hud_style))
 	cfg.set_value(SECTION_VIDEO, KEY_EFFECT_HUD_SIDE,

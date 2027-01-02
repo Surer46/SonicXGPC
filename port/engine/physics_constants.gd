@@ -1452,10 +1452,12 @@ const CHAOS_DASH_SPEED := 0x0A00
 ## 60 Hz. El (-21, -33) de #722 es solo el punto de creación: #723 lo mueve en el
 ## mismo tick a la posición del jugador + Random(SPREAD) + OFFSET en cada eje
 ## (de -16 a +15 px). El reparto aleatorio lo hará el sistema de efectos.
+const CHAOS_DASH_BURST_EFFECT := "Sunburst"
+const CHAOS_DASH_SOUND := "demo_boost"
 const CHAOS_DASH_STAR_EFFECT := "starl 4"
 const CHAOS_DASH_STAR_INTERVAL_TICKS := 2
-const CHAOS_DASH_STAR_SPREAD := 32
-const CHAOS_DASH_STAR_OFFSET := -16
+const CHAOS_DASH_STAR_SPREAD := 40
+const CHAOS_DASH_STAR_OFFSET := -20
 
 # --- A16 disparadores (Final Fall, frames 9 y 10) -----------------------------
 
@@ -4252,3 +4254,66 @@ const OIL_TUBE_CENTER_TOLERANCE := 4
 const OIL_TUBE_SPEED_UP := 8 * 256
 const OIL_TUBE_SPEED_SIDE := 7 * 256
 const OIL_TUBE_SPEED_DOWN := 7 * 256
+
+# --- A637: enemigos mosquito, avispa y cocodrilo ------------------------------
+
+## moskito (handle 2301; A1 #1847-#1860, A2 #1671-#1684).
+const MOSQUITO_WAKE_X := 170
+const MOSQUITO_WAKE_Y := 130
+const MOSQUITO_FLY_SPEED := 2
+const MOSQUITO_DIVE_X := 20
+## animation(1): 9 cuadros a speed=80 (acumulador Fusion +80/tick, paso 100) = 12 ticks.
+const MOSQUITO_TURN_TICKS := 12
+const MOSQUITO_DIVE_SPEED := 5
+const MOSQUITO_ANIM_FLY := 0
+const MOSQUITO_ANIM_TURN := 1
+const MOSQUITO_ANIM_DIVE := 2
+const MOSQUITO_DIVE_SOUND := "Something is falling"
+## Imágenes 3545/3549 (39x22, hs 19,11 / 20,11) y 3571/3572 (12x39, hs 0,20).
+const MOSQUITO_BOX_RIGHT := Rect2i(-19, -11, 39, 22)
+const MOSQUITO_BOX_LEFT := Rect2i(-20, -11, 39, 22)
+const MOSQUITO_BOX_DIVE := Rect2i(0, -20, 12, 39)
+const MOSQUITO_DIVE_FOOT_X := 6
+const MOSQUITO_DIVE_FOOT_Y := 18
+
+## Robo-wasp (handle 2376), Waspbullet (handle 2465) y estela Shooterbullet 2 (handle 1149).
+## A1 #1863-#1891, A2 #1687-#1715.
+const ROBO_WASP_WAKE_X := 170
+const ROBO_WASP_WAKE_Y := 130
+const ROBO_WASP_APPROACH_SPEED := 2
+const ROBO_WASP_BRAKE_DIST := 80
+const ROBO_WASP_FIRE_TICK := 30
+const ROBO_WASP_PAUSE_TICKS := 60
+const ROBO_WASP_RETREAT_SPEED := 3
+const ROBO_WASP_RESET_DIST := 200
+const ROBO_WASP_ANIM_FLY := 0
+const ROBO_WASP_ANIM_SHOOT := 6
+const ROBO_WASP_LAYER := 1
+## Imágenes 1836/1880 (52x30, hs 26,15 / 25,15) y 1865/1867 (37x37, hs 14,13 / 22,13).
+const ROBO_WASP_BOX_FLY_RIGHT := Rect2i(-26, -15, 52, 30)
+const ROBO_WASP_BOX_FLY_LEFT := Rect2i(-25, -15, 52, 30)
+const ROBO_WASP_BOX_SHOOT_RIGHT := Rect2i(-14, -13, 37, 37)
+const ROBO_WASP_BOX_SHOOT_LEFT := Rect2i(-22, -13, 37, 37)
+## Action point de animation(6) en A == 30 (cuadro 1: 1863/1884 -> ±5, +22).
+const ROBO_WASP_MUZZLE_X := 5
+const ROBO_WASP_MUZZLE_Y := 22
+const ROBO_WASP_BULLET_HANDLE := 2465
+const ROBO_WASP_TRAIL_HANDLE := 1149
+const ROBO_WASP_TRAIL_TICKS := 11
+## Movimiento Ball speed=20 (20/8 = 2,5 px/tick) a 45° hacia abajo (dir 28 / dir 20).
+const WASP_BULLET_SPEED := 2.5
+const WASP_BULLET_BOX := Rect2i(-3, -3, 7, 7)
+const WASP_BULLET_MARGIN_X := 50
+const WASP_BULLET_MARGIN_Y := 20
+
+## crocodile (A1, handle 2468) / Active 12 (A2, handle 2476); topes Active 59 y Active 61.
+## A1 #1827-#1844, A2 #1651-#1668. Velocidad en décimas de px/tick (sin deriva float).
+const CROCODILE_PATROL_TENTHS := 10
+const CROCODILE_CHARGE_TENTHS := 30
+const CROCODILE_ACCEL_TENTHS := 1
+const CROCODILE_CHARGE_X := 80
+const CROCODILE_CHARGE_Y := 130
+## Imágenes 3575/3580 (56x23, hs 25,12 / 30,12) y topes 3576/3578 (30x23, hs -1,12).
+const CROCODILE_BOX_RIGHT := Rect2i(-25, -12, 56, 23)
+const CROCODILE_BOX_LEFT := Rect2i(-30, -12, 56, 23)
+const CROCODILE_STOP_BOX := Rect2i(1, -12, 30, 23)

@@ -60,6 +60,16 @@
       "frecuencia": 44100,
       "canales": 1,
       "escenas": []
+    },
+    {
+      "id": "demo_boost",
+      "archivo": "efectos/demo_boost.wav",
+      "categoria": "efectos",
+      "nombre": "demo_boost",
+      "duracion_ms": 1800,
+      "frecuencia": 22050,
+      "canales": 1,
+      "escenas": []
     }
   ]
 }

@@ -195,11 +195,22 @@ func test_player_effects_mezclas_y_controles_normales() -> Variant:
 	var pfx: PlayerEffects = view1.player_effects
 	var shared_mat := BlendTable.shared_add_material()
 
-	# Peel Out Boom Acto 1 (546), starl 4 (903, normal), Effects_Dust01 (462, BLEND 100)
+	# Peel Out Boom Acto 1 (546), estrella boost demo (ADD), Effects_Dust01 (462, BLEND 100)
 	p.character.peelout.active = true
 	p.effect_requested.emit(PhysicsC.PEELOUT_BOOM_EFFECT, Vector2i.ZERO, false)
 	p.effect_requested.emit(PhysicsC.CHAOS_DASH_STAR_EFFECT, Vector2i.ZERO, false)
 	p.effect_requested.emit(PhysicsC.PEELOUT_DUST_EFFECT, Vector2i.ZERO, false)
+	# starl 4 (903, normal): sigue usándose en Super Sonic
+	var s903 := pfx._new_fx(903, 0, 0, 0)
+	if s903 == null:
+		root1.free()
+		return "PlayerEffects no pudo crear starl 4 (903)"
+	if not _is_normal(s903.sprite):
+		s903.sprite.free()
+		root1.free()
+		return "control normal 903 en PlayerEffects lleva material o alfa cambiada"
+	pfx.remove_child(s903.sprite)
+	s903.sprite.free()
 	# Effects_WaterSplash (213, normal)
 	p.water_splash.emit(true)
 	# Active 66 (344, polvo del spindash, normal)
@@ -244,7 +255,16 @@ func test_player_effects_mezclas_y_controles_normales() -> Variant:
 		root1.free()
 		return msg
 
-	for h: int in [903, 344, 213]:
+	var demo_stars: Array = pfx.boost_stars_of(p)
+	if demo_stars.is_empty():
+		root1.free()
+		return "PlayerEffects no creó estrella grande del Boost"
+	var demo_star_sp: Sprite2D = demo_stars[0].sprite
+	if not _is_add(demo_star_sp) or not is_same(demo_star_sp.material, shared_mat):
+		root1.free()
+		return "estrella grande del Boost sin BLEND_MODE_ADD compartido"
+
+	for h: int in [344, 213]:
 		var list: Array = pfx.of_handle(h)
 		if list.is_empty():
 			root1.free()
