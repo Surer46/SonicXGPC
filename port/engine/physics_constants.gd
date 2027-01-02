@@ -4253,6 +4253,36 @@ const OIL_TUBE_SPEED_UP := 8 * 256
 const OIL_TUBE_SPEED_SIDE := 7 * 256
 const OIL_TUBE_SPEED_DOWN := 7 * 256
 
+# --- Arenas movedizas y tuberías verticales (A625; A1 #1506-#1508, #1807-#1817,
+#     A2 #1330-#1332, #1631-#1641) ---------------------------------------------
+## Caja de 'Quicksand' (66x160, hotspot 0, 0, handle 2460, frames 3587-3589).
+const QUICKSAND_HANDLE := 2460
+const QUICKSAND_BOX := Rect2i(0, 0, 66, 160)
+## #1508 / A2 #1332: cada tick mueve 'Quicksand' a capa 3 (L2 = 2) y al frente.
+const QUICKSAND_DRAW_LAYER := 2
+## #1507 / A2 #1331: freno de caída de 0,3 px/tick cuando vy > 3 px/tick.
+const QUICKSAND_BRAKE_THRESHOLD := 3 * 256
+const QUICKSAND_BRAKE_STEP := 77
+## #1506 / A2 #1330: salto dentro de la arena (vy = -4 px/tick).
+const QUICKSAND_JUMP_SPEED := 4 * 256
+
+## Bocas de tuberías verticales (32x8, hotspot 16, 0) y tapas (64x200, hotspot 0, 0).
+const VERTICAL_TUBE_MOUTH_BOX := Rect2i(-16, 0, 32, 8)
+const VERTICAL_TUBE_COVER_BOX := Rect2i(0, 0, 64, 200)
+const VERTICAL_TUBE_UP_COVER_HANDLE := 2382
+const VERTICAL_TUBE_DOWN_COVER_HANDLE := 2438
+const VERTICAL_TUBE_COVER_LAYER := 3
+## Tolerancias para emparejar entrada, salida y tapas de una misma tubería.
+const VERTICAL_TUBE_PAIR_X_TOLERANCE := 8
+const VERTICAL_TUBE_COVER_X_OFFSET := 48
+const VERTICAL_TUBE_COVER_X_TOLERANCE := 4
+const VERTICAL_TUBE_COVER_Y_MARGIN := 16
+## #1807, #1813 / A2 #1631, #1637: entra apoyado con |vx| < 2 px/tick.
+const VERTICAL_TUBE_MAX_ENTRY_SPEED := 2 * 256
+## #1809 / A2 #1633 (subida) y #1815 / A2 #1639 (bajada), en subpíxeles/tick.
+const VERTICAL_TUBE_SPEED_UP := 6 * 256
+const VERTICAL_TUBE_SPEED_DOWN := 7 * 256
+
 # --- A637: enemigos mosquito, avispa y cocodrilo ------------------------------
 
 ## moskito (handle 2301; A1 #1847-#1860, A2 #1671-#1684).
