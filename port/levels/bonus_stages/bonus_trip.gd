@@ -14,10 +14,19 @@ class Ticket:
 	var records := {}
 
 
+## Petición de jugar una fase suelta (Act Select, depuración): sin billete, sin
+## selector ni partida, y al salir se vuelve a return_scene.
+class Request:
+	var phase := 1
+	var character_code := 0
+	var return_scene := ""
+
+
 const SELECT_SCENE := "res://levels/bonus_stages/bonus_select_screen.tscn"
 const STAGE_SCENE := "res://levels/bonus_stages/bonus_stage.tscn"
 
 static var ticket: Ticket = null
+static var request: Request = null
 ## Las pruebas lo apagan y leen requested_scene.
 static var auto_change_scene := true
 static var requested_scene := ""
@@ -25,8 +34,17 @@ static var requested_scene := ""
 
 static func reset() -> void:
 	ticket = null
+	request = null
 	auto_change_scene = true
 	requested_scene = ""
+
+
+## Lo consume enter_stage() al abrirse la escena de la fase.
+static func request_stage(phase: int, character_code: int, return_scene: String) -> void:
+	request = Request.new()
+	request.phase = phase
+	request.character_code = character_code
+	request.return_scene = return_scene
 
 
 static func travel(from: Node, scene_path: String) -> void:
@@ -62,9 +80,13 @@ static func enter_select(screen: BonusSelectScreen, view_size: Vector2i,
 	return true
 
 
-## Monta la fase elegida con los anillos y el escudo del viaje. false sin billete.
+## Monta la fase de una petición suelta o, si no, la elegida en el viaje con sus
+## anillos y su escudo. false sin petición ni billete.
 static func enter_stage(stage: BonusStage, view_size: Vector2i, input: InputSource,
 		audio: GameAudio = null) -> bool:
+	if request != null:
+		_enter_requested(stage, view_size, input, audio)
+		return true
 	if ticket == null or ticket.phase == 0:
 		return false
 	stage.setup(ticket.phase, ticket.character_code, view_size, input,
@@ -85,6 +107,18 @@ static func arrive(act_scene: Node, level: Level, p: Player) -> bool:
 	p.rings = t.rings
 	p.shield = t.shield
 	return true
+
+
+## Sin partida: nada se guarda. Un billete que quedara a medias se descarta.
+static func _enter_requested(stage: BonusStage, view_size: Vector2i, input: InputSource,
+		audio: GameAudio) -> void:
+	var r := request
+	request = null
+	ticket = null
+	stage.setup(r.phase, r.character_code, view_size, input, 0, BonusItems.SHIELD_NONE, audio)
+	stage.finished.connect(
+			func(_result: Dictionary) -> void: travel(stage, r.return_scene))
+	stage.exit_requested.connect(func() -> void: travel(stage, r.return_scene))
 
 
 static func _on_phase_chosen(phase: int, screen: Node) -> void:

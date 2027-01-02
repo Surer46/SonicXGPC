@@ -16,12 +16,15 @@ enum Phase {
 	FORM_SELECT, # Acto elegido: HYPER o SUPER.
 }
 
-## Paso de la interfaz clásica: primero el personaje y luego el acto (A297). La
-## vista táctil no tiene pasos.
+## Paso de la interfaz clásica: primero el personaje y luego el acto (A297); en
+## depuración, antes de todo, la sección (A618). La vista táctil no tiene pasos.
 enum PickStep {
+	SECTION,
 	CHARACTER,
 	ACT,
 }
+
+const Section := ActSelectSections.Section
 
 
 const VIEW_WIDE := UiStyle.MENU_VIEW_WIDE
@@ -37,6 +40,9 @@ static var _remembered_scene: String = ""
 static var _return_to_act := false
 ## Última forma elegida aquí; null = todavía ninguna.
 static var _remembered_form: Variant = null
+static var _remembered_section := Section.NORMAL
+## Fase señalada en cada sección de fases (índice desde 0).
+static var _remembered_stage: Dictionary = {}
 
 var view_size: Vector2i = VIEW_WIDE:
 	set(value):
@@ -53,6 +59,7 @@ var main_menu_scene_path: String = MenuRoutes.MAIN_MENU_SCENE
 
 var phase: Phase = Phase.SELECT
 var pick_step: PickStep = PickStep.CHARACTER
+var section := Section.NORMAL
 var fade_tick: int = 0
 var pending_scene_path: String = ""
 var pending_character_id: String = ""
@@ -85,6 +92,8 @@ static func reset_remembered_selection() -> void:
 	_remembered_scene = ""
 	_return_to_act = false
 	_remembered_form = null
+	_remembered_section = Section.NORMAL
+	_remembered_stage.clear()
 
 
 func _notification(what: int) -> void:
@@ -121,7 +130,9 @@ func setup(
 	_character_source = p_characters if typeof(p_characters) == TYPE_ARRAY else CharacterCatalog.CHARACTERS
 	_check_scene_exists = p_check_scenes
 	phase = Phase.SELECT
-	pick_step = PickStep.ACT if _return_to_act else PickStep.CHARACTER
+	var first := PickStep.SECTION if ActSelectSections.enabled() else PickStep.CHARACTER
+	pick_step = PickStep.ACT if _return_to_act else first
+	section = _remembered_section if ActSelectSections.enabled() else Section.NORMAL
 	_return_to_act = false
 	fade_tick = 0
 	pending_scene_path = ""
@@ -192,11 +203,15 @@ func handle_input(event: InputEvent) -> bool:
 
 func refresh_catalog(restore_remembered: bool = false) -> void:
 	var prev_scene := _remembered_scene if restore_remembered else selected_act_scene()
-	_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists, selected_character_id())
+	var prev_zone := selected_zone_index
+	_build_zones()
 	selected_zone_index = 0
 	selected_act_index = 0
 
-	if prev_scene != "":
+	# Las fases comparten escena: se recuerdan por su número.
+	if section != Section.NORMAL:
+		selected_zone_index = int(_remembered_stage.get(section, 0)) if restore_remembered else prev_zone
+	elif prev_scene != "":
 		var found := false
 		for zi in _visible_zones.size():
 			var acts: Array = _visible_zones[zi]["actos"]
@@ -393,6 +408,9 @@ func _build_classic_view() -> void:
 	view.act_clicked.connect(_on_classic_act_clicked)
 	view.accept_requested.connect(_on_classic_accept)
 	view.back_requested.connect(_on_classic_back)
+	view.section_stepped.connect(_move_section)
+	view.section_clicked.connect(_on_classic_section_clicked)
+	view.section_confirmed.connect(_confirm_section)
 
 
 func _build_touch_view() -> void:
@@ -408,6 +426,7 @@ func _build_touch_view() -> void:
 	view.act_stepped.connect(_move_act)
 	view.zone_stepped.connect(_move_zone)
 	view.cursor_moved.connect(func() -> void: MenuAudio.cursor())
+	view.section_selected.connect(_select_section)
 
 
 func _init_characters() -> void:
@@ -438,6 +457,7 @@ func _push_state() -> void:
 
 
 func _push_classic_state() -> void:
+	classic_view().set_section_step(pick_step == PickStep.SECTION, section)
 	classic_view().set_state(
 		_visible_zones,
 		selected_zone_index,
@@ -446,12 +466,13 @@ func _push_classic_state() -> void:
 		selected_character_index,
 		_chosen_character_id,
 		GameProgress.is_debug_build(),
-		pick_step == PickStep.CHARACTER
+		pick_step != PickStep.ACT
 	)
 	_views.collect_missing(classic_view().missing_assets)
 
 
 func _push_touch_state() -> void:
+	touch_view().set_sections(ActSelectSections.enabled(), section)
 	touch_view().set_state(
 		_visible_zones,
 		selected_zone_index,
@@ -548,14 +569,52 @@ func _on_classic_accept() -> void:
 		_views.refuse()
 
 
-## En el paso ACTO de la vista clásica vuelve al personaje; si no, al menú.
+## En la vista clásica vuelve al paso anterior; sin él, al menú.
 func _on_classic_back() -> void:
 	MenuAudio.back()
-	if pick_step == PickStep.ACT and not touch_view().visible:
-		pick_step = PickStep.CHARACTER
-		_push_state()
-		return
+	if not touch_view().visible:
+		if pick_step == PickStep.ACT:
+			pick_step = PickStep.CHARACTER
+			_push_state()
+			return
+		if pick_step == PickStep.CHARACTER and ActSelectSections.enabled():
+			pick_step = PickStep.SECTION
+			_push_state()
+			return
 	_go_back_to_main_menu()
+
+
+func _move_section(delta: int) -> void:
+	_select_section(posmod(section + delta, ActSelectSections.LABELS.size()) as Section)
+
+
+func _select_section(next: Section, cue: bool = true) -> void:
+	if not ActSelectSections.enabled() or next == section:
+		return
+	section = next
+	_remembered_section = next
+	refresh_catalog(true)
+	if cue:
+		MenuAudio.cursor()
+
+
+func _on_classic_section_clicked(index: int) -> void:
+	_select_section(index as Section, false)
+	_confirm_section()
+
+
+func _confirm_section() -> void:
+	pick_step = PickStep.CHARACTER
+	_push_state()
+	MenuAudio.accept()
+
+
+## Lo que hay en la sección para el personaje señalado.
+func _build_zones() -> void:
+	if section == Section.NORMAL:
+		_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists, selected_character_id())
+	else:
+		_visible_zones = ActSelectSections.stage_zones(section)
 
 
 func _apply_layout() -> void:
@@ -595,7 +654,7 @@ func _select_character(index: int, cue: bool = true) -> void:
 	if bool(ch["jugable"]):
 		_chosen_character_id = str(ch["id"])
 		MenuRoutes.set_selected_character(_chosen_character_id)
-	_visible_zones = ActCatalog.visible_zones(_catalog_source, _check_scene_exists, selected_character_id())
+	_build_zones()
 	_push_state()
 	if moved and cue:
 		MenuAudio.cursor()
@@ -646,10 +705,13 @@ func _start_selected_act() -> bool:
 	return true
 
 
-## Abre la pregunta de la forma; el acto se lanza al contestarla.
+## Abre la pregunta de la forma; el acto se lanza al contestarla. Una fase no la
+## tiene: se lanza ya.
 func _ask_form(char_id: String) -> bool:
 	if not is_selected_act_playable() or selected_act_scene() == "":
 		return false
+	if section != Section.NORMAL:
+		return _launch_selected_act(char_id)
 	_remember_current()
 	pending_character_id = char_id
 	phase = Phase.FORM_SELECT
@@ -688,7 +750,11 @@ func _finish_fade_out() -> void:
 		return
 	_return_to_act = true
 	MenuAudio.stop_music()
-	MenuRoutes.register_act_launch(target, pending_character_id, "", pending_form)
+	if section == Section.NORMAL:
+		MenuRoutes.register_act_launch(target, pending_character_id, "", pending_form)
+	else:
+		ActSelectSections.request_stage(section, selected_zone_index + 1, pending_character_id,
+				MenuRoutes.ACT_SELECT_SCENE)
 	if is_inside_tree():
 		DebugLevelReturn.arm_for_level(get_tree())
 	act_launched.emit(target, pending_character_id)
@@ -712,6 +778,9 @@ func _go_back_to_main_menu() -> void:
 func _remember_current() -> void:
 	var s := selected_act_scene()
 	if s != "":
-		_remembered_scene = s
+		if section == Section.NORMAL:
+			_remembered_scene = s
+		else:
+			_remembered_stage[section] = selected_zone_index
 		# Lo que el jugador tiene delante se precarga primero (A244).
 		ScenePreloader.prioritize(s)

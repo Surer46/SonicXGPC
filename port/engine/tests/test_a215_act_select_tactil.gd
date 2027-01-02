@@ -2,6 +2,7 @@ extends RefCounted
 ## Pruebas de A215: Act Select táctil + ocultado de icono en Main Menu bloqueado.
 
 const ACT_SELECT_SCENE := preload("res://menus/act_select/act_select_screen.tscn")
+const A97 := preload("res://engine/tests/test_a97_act_select_completo.gd")
 const VIEW := Vector2i(520, 240)
 const VIEWS := [
 	Vector2i(320, 240),
@@ -103,6 +104,7 @@ static func _screen(
 	scr.auto_step = false
 	scr.auto_change_scene = false
 	scr.setup(size, mobile, UserSettings.active(), catalog, check_scenes, chars)
+	A97.skip_section_step(scr)
 	return scr
 
 

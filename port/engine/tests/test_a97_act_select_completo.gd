@@ -110,7 +110,16 @@ static func _make_act_select(
 	scr.auto_step = false
 	scr.auto_change_scene = false
 	scr.setup(size, mobile, settings, catalog, check_scenes, characters)
+	skip_section_step(scr)
 	return scr
+
+
+## En depuración se entra eligiendo sección (A618): estas pruebas parten del
+## personaje.
+static func skip_section_step(scr: ActSelectScreen) -> void:
+	if scr.pick_step == ActSelectScreen.PickStep.SECTION:
+		scr.pick_step = ActSelectScreen.PickStep.CHARACTER
+		scr.refresh_catalog(true)
 
 
 static func _check_rects(rects: Array[Rect2], bounds: Rect2, tag: String) -> String:

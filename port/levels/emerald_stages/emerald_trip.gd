@@ -14,11 +14,20 @@ class Ticket:
 	var won := false
 
 
-const PALACE_SCENE := "res://levels/hidden_palace/hidden_palace.tscn"
+## Petición de jugar una fase suelta (Act Select, depuración): sin billete ni
+## partida, y al salir se vuelve a return_scene.
+class Request:
+	var stage := 1
+	var character_code := 0
+	var return_scene := ""
+
+
+const PALACE_SCENE :="res://levels/hidden_palace/hidden_palace.tscn"
 const STAGE_SCENE := SpecialStageConstants.SCENE_PATH
 const PalaceData := preload("res://levels/hidden_palace/hidden_palace_data.gd")
 
 static var ticket: Ticket = null
+static var request: Request = null
 ## Las pruebas lo apagan y leen requested_scene.
 static var auto_change_scene := true
 static var requested_scene := ""
@@ -26,8 +35,17 @@ static var requested_scene := ""
 
 static func reset() -> void:
 	ticket = null
+	request = null
 	auto_change_scene = true
 	requested_scene = ""
+
+
+## Lo consume enter_stage() al abrirse la escena de la fase.
+static func request_stage(stage: int, character_code: int, return_scene: String) -> void:
+	request = Request.new()
+	request.stage = stage
+	request.character_code = character_code
+	request.return_scene = return_scene
 
 
 static func travel(from: Node, scene_path: String) -> void:
@@ -61,9 +79,12 @@ static func enter_palace(palace: Node) -> void:
 	palace.stage_chosen.connect(_on_stage_chosen.bind(palace))
 
 
-## Monta la fase: con billete, la del viaje; sin él, la de la escena o la de los
-## argumentos --stage y --character (solo depuración).
+## Monta la fase: la de una petición suelta; con billete, la del viaje; sin nada,
+## la de la escena o la de los argumentos --stage y --character (solo depuración).
 static func enter_stage(stage: SpecialStage, view_size: Vector2i, args: PackedStringArray) -> void:
+	if request != null:
+		_enter_requested(stage, view_size)
+		return
 	var t := ticket
 	if t == null:
 		_read_args(stage, args)
@@ -74,6 +95,24 @@ static func enter_stage(stage: SpecialStage, view_size: Vector2i, args: PackedSt
 				t.emeralds, t.score)
 	stage.stage_completed.connect(_on_stage_completed.bind(stage))
 	stage.pause_controller.exit_requested.connect(_on_stage_exit.bind(stage))
+
+
+## Sin partida: nada se guarda. Un billete que quedara a medias se descarta.
+static func _enter_requested(stage: SpecialStage, view_size: Vector2i) -> void:
+	var r := request
+	request = null
+	ticket = null
+	stage.persist_to_save_store = false
+	stage.setup(r.stage, r.character_code, stage.input_source, view_size)
+	stage.stage_completed.connect(
+			func(_outcome: String, _earned: int, _emeralds: Array) -> void:
+				_leave_requested(stage, r.return_scene))
+	stage.pause_controller.exit_requested.connect(_leave_requested.bind(stage, r.return_scene))
+
+
+static func _leave_requested(stage: SpecialStage, return_scene: String) -> void:
+	stage.audio_controller.stop_all_stage_audio()
+	travel(stage, return_scene)
 
 
 static func _read_args(stage: SpecialStage, args: PackedStringArray) -> void:

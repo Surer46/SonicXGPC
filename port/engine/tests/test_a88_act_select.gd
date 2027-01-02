@@ -6,6 +6,7 @@ extends RefCounted
 const ACT_SELECT_SCENE := preload("res://menus/act_select/act_select_screen.tscn")
 const MAIN_MENU_SCENE := preload("res://menus/main_menu/main_menu_screen.tscn")
 
+const A97 := preload("res://engine/tests/test_a97_act_select_completo.gd")
 const VIEW_16_9 := Vector2i(427, 240)
 const VIEW_16_10 := Vector2i(384, 240)
 const VIEW_4_3 := Vector2i(320, 224)
@@ -77,6 +78,7 @@ static func _make_act_select(
 	scr.auto_step = false
 	scr.auto_change_scene = false
 	scr.setup(size, mobile, settings, catalog, check_scenes)
+	A97.skip_section_step(scr)
 	return scr
 
 
@@ -310,6 +312,7 @@ func test_navegacion_tres_zonas_memoria_y_vuelta() -> Variant:
 	scr.scene_requested.connect(func(p: String) -> void: requested.append(p))
 	scr.handle_input(_key(KEY_ESCAPE, true))
 	scr.handle_input(_key(KEY_ESCAPE, true))
+	scr.handle_input(_key(KEY_ESCAPE, true)) # De la sección al menú (A618).
 	var remembered_before_reopen := ActSelectScreen.remembered_scene()
 	scr.free()
 
