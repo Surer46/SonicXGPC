@@ -278,7 +278,7 @@ func test_opciones_music_y_sfx_en_vivo_teclado_y_toque() -> Variant:
 
 		var rows := opt.visible_row_ids()
 		if rows != ["super_stars", "super_cancel", "tails_flight_cancel", "animation", "camera",
-				"background_style", "sprite_style", "music_volume", "sfx_volume"]:
+				"background_style", "sprite_style", "jump_style", "music_volume", "sfx_volume"]:
 			err = "filas GAME inesperadas en %s: %s" % [str(view), str(rows)]
 			opt.free()
 			break

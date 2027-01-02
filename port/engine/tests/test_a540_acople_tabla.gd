@@ -31,7 +31,7 @@ static func _ride(classic: bool, remake: bool) -> Dictionary:
 	var p := level.add_start_player(ReplayInput.new())
 	var a := p.get_node("Animator") as PlayerAnimator
 	a.classic_rotation = classic
-	a._remake_sprites.load_from_settings(a.skin.body_handle)
+	a._sprite_replacements.load_from_settings(a.skin.body_handle)
 
 	var ge80 := 0
 	var lt40 := 0

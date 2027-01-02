@@ -1,12 +1,19 @@
-class_name RemakeSprites
+class_name SpriteReplacements
 extends RefCounted
-## Sustituciones de sprites de solo dibujo para el ajuste SPRITES = REMAKE (A535).
+## Sustituciones de sprites de solo dibujo activadas por ajustes del usuario
+## (A535: SPRITES = REMAKE; A639: JUMP STYLE = DEMO).
 ##
-## Para añadir un sprite nuevo en el futuro basta con añadir una entrada a
-## ENTRIES: no hace falta tocar el animador ni la simulación. Los datos se
-## cargan al montar el nivel (load_for), nunca a mitad de partida.
+## Para añadir un reemplazo nuevo basta con añadir una entrada a ENTRIES con su
+## ajuste ("setting") y carpeta ("dir"): no hace falta duplicar la clase ni
+## tocar la simulación. Los datos se cargan al montar el nivel (load_from_settings),
+## nunca a mitad de partida.
 
-const ASSETS_DIR := "res://assets/sprites_remake"
+const SETTING_SPRITES := "sprite_style"
+const SETTING_JUMP := "jump_style"
+
+const REMAKE_ASSETS_DIR := "res://assets/sprites_remake"
+const JUMP_ASSETS_DIR := "res://assets/jump_style"
+
 ## Ángulo de subida (en grados) a partir del cual se usa la pose empinada.
 const BOARD_STEEP_UP_DEG := 36.0
 ## Margen de histéresis en grados para evitar parpadeo en el límite.
@@ -17,18 +24,22 @@ const BOARD_STEEP_AIR_YSP_ON := -0x400
 const BOARD_STEEP_AIR_YSP_OFF := -0x300
 
 ## Tabla de sustituciones:
+## - setting: clave del ajuste que activa la entrada (SETTING_SPRITES / SETTING_JUMP).
+## - dir: carpeta con los archivos PNG.
 ## - handle: object_handle del personaje (ficha normal; no Super).
 ## - anim: índice de animación.
-## - direction: dirección de Fusion (0 = derecha).
-## - variant: nombre de la variante ("suave", "empinada", ...).
-## - files: archivos PNG en ASSETS_DIR, en orden de cuadro.
-## - hotspot: Vector2i del hotspot de cada cuadro.
+## - direction: dirección de Fusion (0 = derecha, 16 = izquierda).
+## - variant: nombre de la variante ("suave", "empinada", "demo", ...).
+## - files: archivos PNG en dir, en orden de cuadro.
+## - hotspot: Vector2i del hotspot de cada cuadro en esta dirección.
 ## - min_uphill_deg: (opcional) subida mínima en grados para elegir la variante.
 ## - hysteresis_deg: (opcional) margen en grados para mantenerla activa.
 ## - air_ysp_on: (opcional) ysp máxima (negativa = subir) en el aire para activar la variante.
 ## - air_ysp_off: (opcional) ysp máxima en el aire para mantenerla activa (se suelta si ysp > valor).
 const ENTRIES: Array[Dictionary] = [
 	{
+		"setting": SETTING_SPRITES,
+		"dir": REMAKE_ASSETS_DIR,
 		"handle": PlayerArt.SONIC_HANDLE,
 		"anim": PlayerBoard.POSE_UP,
 		"direction": PlayerAnimator.DIR_RIGHT,
@@ -37,6 +48,8 @@ const ENTRIES: Array[Dictionary] = [
 		"hotspot": Vector2i(30, 30),
 	},
 	{
+		"setting": SETTING_SPRITES,
+		"dir": REMAKE_ASSETS_DIR,
 		"handle": PlayerArt.SONIC_HANDLE,
 		"anim": PlayerBoard.POSE_UP,
 		"direction": PlayerAnimator.DIR_RIGHT,
@@ -48,27 +61,101 @@ const ENTRIES: Array[Dictionary] = [
 		"air_ysp_on": BOARD_STEEP_AIR_YSP_ON,
 		"air_ysp_off": BOARD_STEEP_AIR_YSP_OFF,
 	},
+	{
+		"setting": SETTING_JUMP,
+		"dir": JUMP_ASSETS_DIR,
+		"handle": PlayerArt.SONIC_HANDLE,
+		"anim": PlayerAnimator.ANIM_ROLL,
+		"direction": PlayerAnimator.DIR_RIGHT,
+		"variant": "demo",
+		"files": [
+			"sonic_1448.png", "sonic_1473.png", "sonic_1408.png", "sonic_1474.png",
+			"sonic_1475.png", "sonic_1418.png", "sonic_1476.png", "sonic_1477.png",
+			"sonic_1414.png", "sonic_1478.png", "sonic_1479.png", "sonic_1417.png",
+		],
+		"hotspot": Vector2i(30, 30),
+	},
+	{
+		"setting": SETTING_JUMP,
+		"dir": JUMP_ASSETS_DIR,
+		"handle": PlayerArt.SONIC_HANDLE,
+		"anim": PlayerAnimator.ANIM_ROLL,
+		"direction": PlayerAnimator.DIR_LEFT,
+		"variant": "demo",
+		"files": [
+			"sonic_1480.png", "sonic_1481.png", "sonic_1411.png", "sonic_1482.png",
+			"sonic_1483.png", "sonic_1421.png", "sonic_1484.png", "sonic_1485.png",
+			"sonic_1424.png", "sonic_1487.png", "sonic_1486.png", "sonic_1427.png",
+		],
+		"hotspot": Vector2i(29, 30),
+	},
+	{
+		"setting": SETTING_JUMP,
+		"dir": JUMP_ASSETS_DIR,
+		"handle": PlayerArt.KNUCKLES_HANDLE,
+		"anim": PlayerAnimator.ANIM_ROLL,
+		"direction": PlayerAnimator.DIR_RIGHT,
+		"variant": "demo",
+		"files": [
+			"knuckles_1542.png", "knuckles_1543.png", "knuckles_1542.png", "knuckles_1544.png",
+			"knuckles_1542.png", "knuckles_1545.png", "knuckles_1542.png", "knuckles_1546.png",
+		],
+		"hotspot": Vector2i(30, 30),
+	},
+	{
+		"setting": SETTING_JUMP,
+		"dir": JUMP_ASSETS_DIR,
+		"handle": PlayerArt.KNUCKLES_HANDLE,
+		"anim": PlayerAnimator.ANIM_ROLL,
+		"direction": PlayerAnimator.DIR_LEFT,
+		"variant": "demo",
+		"files": [
+			"knuckles_1547.png", "knuckles_1548.png", "knuckles_1547.png", "knuckles_1549.png",
+			"knuckles_1547.png", "knuckles_1550.png", "knuckles_1547.png", "knuckles_1551.png",
+		],
+		"hotspot": Vector2i(30, 30),
+	},
 ]
 
 ## "handle|anim|direction" -> Array de {entry: Dictionary, dir: PlayerAnimationData.Direction}
 var _loaded := {}
 ## "handle|anim|direction" -> variant (String) elegida en el último tick.
 var _active_variants := {}
+## setting -> bool capturado al montar el nivel.
+var _enabled_settings := {}
 var enabled := false
 var active_dir: PlayerAnimationData.Direction = null
 
 
-## Lee SPRITES al montar el nivel y precarga las texturas REMAKE para handle.
+## Lee los ajustes al montar el nivel y precarga las texturas activas para handle.
 func load_from_settings(handle: int) -> void:
-	enabled = UserSettings.is_remake_sprites()
+	_loaded.clear()
+	_enabled_settings = {
+		SETTING_SPRITES: UserSettings.is_remake_sprites(),
+		SETTING_JUMP: UserSettings.is_demo_jump_style(),
+	}
+	enabled = is_setting_enabled(SETTING_SPRITES) or is_setting_enabled(SETTING_JUMP)
 	active_dir = null
 	reset_state()
 	if enabled:
-		load_for(handle, PlayerAnimationData.for_object(handle))
+		load_for_enabled(handle, PlayerAnimationData.for_object(handle))
 
 
-## Actualiza active_dir según la pendiente del jugador. Devuelve true si cambió
-## entre dos variantes REMAKE dentro de la misma animación.
+func is_setting_enabled(setting: String) -> bool:
+	return bool(_enabled_settings.get(setting, false))
+
+
+## Carga para handle solo las entradas cuyo ajuste quedó activo en load_from_settings.
+func load_for_enabled(handle: int, base_data: PlayerAnimationData) -> void:
+	if base_data == null:
+		return
+	for setting: String in _enabled_settings.keys():
+		if is_setting_enabled(setting):
+			load_for(handle, base_data, setting)
+
+
+## Actualiza active_dir según el estado del jugador. Devuelve true si cambió
+## entre dos variantes de reemplazo dentro de la misma animación.
 func refresh(p: Player, data: PlayerAnimationData, handle: int, index: int, dir_idx: int) -> bool:
 	var prev := active_dir
 	if not enabled or data == null:
@@ -79,11 +166,14 @@ func refresh(p: Player, data: PlayerAnimationData, handle: int, index: int, dir_
 	return active_dir != prev and active_dir != null and prev != null
 
 
-## Precarga las entradas de ENTRIES para un objeto. Llamar al montar el nivel.
-func load_for(handle: int, base_data: PlayerAnimationData) -> void:
+## Precarga las entradas de ENTRIES para un objeto. Si filter_setting no está
+## vacío, solo carga las entradas de ese ajuste. Llamar al montar el nivel.
+func load_for(handle: int, base_data: PlayerAnimationData, filter_setting := "") -> void:
 	if base_data == null:
 		return
 	for entry: Dictionary in ENTRIES:
+		if filter_setting != "" and str(entry["setting"]) != filter_setting:
+			continue
 		if int(entry["handle"]) != handle:
 			continue
 		var anim_idx := int(entry["anim"])
@@ -102,8 +192,8 @@ func load_for(handle: int, base_data: PlayerAnimationData) -> void:
 		(_loaded[key] as Array).append({"entry": entry, "dir": built})
 
 
-## Devuelve la Direction de reemplazo para (handle, anim_idx, dir_idx) según la
-## pendiente actual del jugador, o null si no hay sustitución cargada.
+## Devuelve la Direction de reemplazo para (handle, anim_idx, dir_idx) según el
+## estado actual del jugador, o null si no hay sustitución cargada.
 func select_direction(
 	p: Player, handle: int, anim_idx: int, dir_idx: int
 ) -> PlayerAnimationData.Direction:
@@ -113,6 +203,10 @@ func select_direction(
 	var variants: Array = _loaded[key]
 	if variants.is_empty():
 		return null
+	if variants.size() == 1:
+		var single: Dictionary = variants[0]
+		_active_variants[key] = str(single["entry"]["variant"])
+		return single["dir"] as PlayerAnimationData.Direction
 	var slope := BoardRest.ground_slope(p) if p.grounded else NAN
 	var uphill := -slope if not is_nan(slope) else NAN
 	var prev_variant := str(_active_variants.get(key, ""))
@@ -171,6 +265,7 @@ static func _has_variant(items: Array, variant: String) -> bool:
 static func _build_direction(
 	entry: Dictionary, base_dir: PlayerAnimationData.Direction
 ) -> PlayerAnimationData.Direction:
+	var assets_dir := str(entry["dir"])
 	var files: Array = entry["files"]
 	var hs: Vector2i = entry["hotspot"]
 	var dd := PlayerAnimationData.Direction.new()
@@ -180,10 +275,10 @@ static func _build_direction(
 	dd.repeat = base_dir.repeat
 	dd.repeat_frame = base_dir.repeat_frame
 	for i in files.size():
-		var path := ASSETS_DIR.path_join(str(files[i]))
+		var path := assets_dir.path_join(str(files[i]))
 		var tex: Texture2D = load(path)
 		if tex == null:
-			push_error("RemakeSprites: no se pudo cargar %s" % path)
+			push_error("SpriteReplacements: no se pudo cargar %s" % path)
 			return null
 		dd.images.append(-1 - i)
 		dd.textures.append(tex)
