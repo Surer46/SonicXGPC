@@ -1,8 +1,8 @@
 # Ronda cosmic
 
-- **Tareas:** 47 · cerradas 42 · por revisar 0 · en curso o en cola 5
-- **Tokens de la ronda:** 13 572 490
-- **Actualizado:** 2027-01-02 01:57
+- **Tareas:** 47 · cerradas 43 · por revisar 0 · en curso o en cola 4
+- **Tokens de la ronda:** 13 852 373
+- **Actualizado:** 2027-01-02 02:30
 
 | Tarea | Título | Estado | Ejecutor | Intentos | Tokens | Cambios | Auditoría |
 |---|---|---|---|---|---|---|---|
@@ -46,8 +46,8 @@
 | T614 | A621: Guía de Cosmic Chasm: el suelo que se arma solo | aceptada | Gemini Helium | 1 | 110 458 | 1 file changed, 69 insertions(+) | [auditoría](auditoria-2027-01-01-T614.md) |
 | T623 | A630: HUD de los Bonus Stages al estilo de la demo (discos) | aceptada | Gemini | 1 | 218 230 | 15 files changed, 764 insertions(+), 34 deletions(-) | [auditoría](auditoria-2027-01-01-T623.md) |
 | T624 | A631: HUD original del juego en niveles, fases especiales y Bonus Stages | aceptada | Gemini Neon | 1 | 307 135 | 15 files changed, 898 insertions(+), 123 deletions(-) | [auditoría](auditoria-2027-01-02-T624.md) |
-| T625 | A632: Options: pestaña HUD con GLOBAL HUD STYLE | en cola | Gemini | 1 | 260 851 | 77 files changed, 5269 insertions(+), 1261 deletions(-) | [auditoría](auditoria-2027-01-02-T625.md) |
-| T626 | A633: HUD 2021 en niveles, fases especiales y Bonus Stages | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-02-T626.md) |
+| T625 | A632: Options: pestaña HUD con GLOBAL HUD STYLE | aceptada | Gemini | 3 | 540 734 | 27 files changed, 591 insertions(+), 139 deletions(-) | [auditoría](auditoria-2027-01-02-T625.md) |
+| T626 | A633: HUD 2021 en niveles, fases especiales y Bonus Stages | corriendo | Gemini Neon | 1 | 0 | 27 files changed, 591 insertions(+), 139 deletions(-) | [auditoría](auditoria-2027-01-02-T626.md) |
 | T627 | A634: Boost de Sonic como en la demo de 2007: estallido, destello, estrellas grandes y su sonido | aceptada | Gemini | 2 | 369 447 | 33 files changed, 1115 insertions(+), 117 deletions(-) | [auditoría](auditoria-2027-01-01-T627.md) |
 | T628 | A635: reglas del Boost de la demo de 2007: acelera poco a poco y se recupera | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-02-T628.md) |
 | T629 | A636: la letra del 2021 en resultados, Bonus Stages, fases especiales y cuenta de aire | en cola | — | 0 | 0 | — | [auditoría](auditoria-2027-01-02-T629.md) |
