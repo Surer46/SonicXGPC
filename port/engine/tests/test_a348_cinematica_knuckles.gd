@@ -277,6 +277,7 @@ func test_recorrido_tres_personajes_y_act_select() -> Variant:
 	scr.setup(VIEW_427, false)
 	var req_as: Array[String] = []
 	scr.scene_requested.connect(func(p: String) -> void: req_as.append(p))
+	scr.handle_input(_key(KEY_ENTER)) # ZONAS NORMALES
 	scr.handle_input(_key(KEY_DOWN)) # Tails
 	scr.handle_input(_key(KEY_DOWN)) # Knuckles
 	scr.handle_input(_key(KEY_ENTER)) # paso ACTO
