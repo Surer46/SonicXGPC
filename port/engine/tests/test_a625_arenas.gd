@@ -7,7 +7,8 @@ extends RefCounted
 ## 'Quicksand' NO incluyen daño ni temporizador de muerte (solo 'Oil Ocean'
 ## mata tras 30 ticks). Esta prueba verifica el comportamiento fiel al .mfa:
 ## frenado de caída (-0,3 px/tick si vy > 3), salto de salida (vy = -4 px/tick
-## con Sound_Jump), guarda de vuelo de Tails (A1 #1506), y no muerte por espera.
+## con sonido 'jump', una vez por pulsación), guarda de vuelo de Tails (A1 #1506),
+## y no muerte por espera.
 
 const C := preload("res://engine/physics_constants.gd")
 const ACT_1 := "res://levels/desert_dash/act_1/desert_dash_1.tscn"
@@ -168,7 +169,7 @@ static func test_quicksand_brake_jump_and_no_death() -> bool:
 			ok = false
 			err = "freno indebido en vy=3: obtenido=%d" % p.ysp
 	if ok:
-		# 3. Salto dentro de la arena: vy = -4 px/tick y Sound_Jump (los 3 personajes).
+		# 3. Salto dentro de la arena: vy = -4 px/tick y sonido 'jump' (los 3 personajes).
 		for cid: int in CHARACTERS:
 			p.character = CharacterFactory.create(cid)
 			var sounds: Array = []
@@ -182,7 +183,7 @@ static func test_quicksand_brake_jump_and_no_death() -> bool:
 			p.last_input = inp.state.duplicate_state()
 			sand.step(lv)
 			lv.sound_requested.disconnect(cb)
-			if p.ysp != -C.QUICKSAND_JUMP_SPEED or not p.rolling or not sounds.has(SampleNames.JUMP):
+			if p.ysp != -C.QUICKSAND_JUMP_SPEED or not p.rolling or not sounds.has(C.SAND_OIL_JUMP_SOUND) or sounds.has(SampleNames.JUMP):
 				ok = false
 				err = "%s salto arena: ysp=%d rolling=%s sounds=%s" % [
 					CHAR_NAMES[cid], p.ysp, str(p.rolling), str(sounds)]
@@ -346,4 +347,126 @@ static func test_vertical_tube_speed_gate() -> bool:
 	_close(scene)
 	if not ok:
 		push_error("test_vertical_tube_speed_gate: " + err)
+	return ok
+
+
+static func test_quicksand_held_jump_one_sound() -> bool:
+	var scene := _open(ACT_1)
+	if scene == null:
+		return false
+	var lv: Level = scene.level
+	var p: Player = lv.players[0]
+	var sand := _find_leader(lv, "is_quicksand_leader")
+	var jump_sounds: Array = []
+	var cb := func(nm: String) -> void:
+		if nm == C.SAND_OIL_JUMP_SOUND:
+			jump_sounds.append(nm)
+	lv.sound_requested.connect(cb)
+	sand.reset_spawn()
+	var start_y := 650
+	_place_player(lv, p, Vector2i(2063, start_y), 0, 0, false)
+	p.invincible = true
+	p.invincibility_time = 200
+	var inp := p.input_source as _FixedInput
+	var ok := true
+	var err := ""
+	for t in 40:
+		inp.state = InputState.new()
+		inp.state.jump_held = true
+		inp.state.jump_pressed = (t == 0)
+		lv.tick()
+		if p.ysp != -C.QUICKSAND_JUMP_SPEED:
+			ok = false
+			err = "tick %d: ysp=%d esperado=%d" % [t, p.ysp, -C.QUICKSAND_JUMP_SPEED]
+			break
+	if ok and jump_sounds.size() != 1:
+		ok = false
+		err = "40 ticks salto mantenido: sonidos=%d esperado 1" % jump_sounds.size()
+	if ok and p.pixel_y() >= start_y - 100:
+		ok = false
+		err = "no subio en arena: y_inicial=%d y_final=%d" % [start_y, p.pixel_y()]
+	if ok:
+		# Soltar y volver a pulsar: suena otra vez.
+		inp.state = InputState.new()
+		lv.tick()
+		inp.state = InputState.new()
+		inp.state.jump_held = true
+		inp.state.jump_pressed = true
+		lv.tick()
+		if jump_sounds.size() != 2:
+			ok = false
+			err = "al soltar y volver a pulsar: sonidos=%d esperado 2" % jump_sounds.size()
+	lv.sound_requested.disconnect(cb)
+	_close(scene)
+	if not ok:
+		push_error("test_quicksand_held_jump_one_sound: " + err)
+	return ok
+
+
+static func _make_held_input(mode: int) -> InputState:
+	var st := InputState.new()
+	if mode == 0:
+		st.left = true
+	elif mode == 1:
+		st.right = true
+	else:
+		st.jump_held = true
+	return st
+
+
+static func test_vertical_tubes_zero_drift_held_inputs() -> bool:
+	var mode_names := ["left", "right", "jump"]
+	var total_pipes := 0
+	var ok := true
+	var err := ""
+	for path: String in [ACT_1, ACT_2]:
+		var scene := _open(path)
+		if scene == null:
+			return false
+		var lv: Level = scene.level
+		var leader := _find_leader(lv, "is_vertical_tube_leader")
+		var entries := _pipe_entries(lv)
+		total_pipes += entries.size()
+		var p: Player = lv.players[0]
+		for cid: int in CHARACTERS:
+			p.character = CharacterFactory.create(cid)
+			for en: ZoneObject in entries:
+				for mode in 3:
+					leader.reset_spawn()
+					var start_y: int = en.y - p.character.height_radius
+					_place_player(lv, p, Vector2i(en.x, start_y), 0, 0, true)
+					var inp := p.input_source as _FixedInput
+					inp.state = InputState.new()
+					leader.step(lv)
+					var entered := bool(leader.call("is_riding", p))
+					var exited := false
+					var max_drift := absi(p.pixel_x() - en.x)
+					inp.state = _make_held_input(mode)
+					for _t in 180:
+						lv.tick()
+						var drift := absi(p.pixel_x() - en.x)
+						if bool(leader.call("is_riding", p)):
+							max_drift = maxi(max_drift, drift)
+						elif entered:
+							max_drift = maxi(max_drift, drift)
+							exited = true
+							break
+					if not entered or not exited or max_drift != 0:
+						ok = false
+						err = "%s %s %s (%d,%d) %s: entered=%s exited=%s max_drift=%d" % [
+							path.get_file(), CHAR_NAMES[cid], en.object_name, en.x, en.y,
+							mode_names[mode], str(entered), str(exited), max_drift]
+						break
+				if not ok:
+					break
+			if not ok:
+				break
+		_close(scene)
+		if not ok:
+			break
+	if ok and total_pipes != 19:
+		ok = false
+		err = "total_pipes=%d esperado 19" % total_pipes
+	if not ok:
+		push_error("test_vertical_tubes_zero_drift_held_inputs: " + err)
 	return ok

@@ -3,8 +3,9 @@ extends ZoneObject
 ## A2 #612-#613, #1330-#1332). Guía: docs/eventos/desert-dash-objetos.md §1.
 ##
 ## Frena la caída cuando vy > 3 px/tick (-0,3 px/tick) y permite saltar hacia
-## arriba (vy = -4 px/tick) con `Sound_Jump`. A diferencia de `Oil Ocean`, el
-## `.mfa` original no tiene daño ni temporizador de muerte para `Quicksand`.
+## arriba (vy = -4 px/tick) con el sonido `jump` (una vez por pulsación). A
+## diferencia de `Oil Ocean`, el `.mfa` original no tiene daño ni temporizador
+## de muerte para `Quicksand`.
 ##
 ## Correcciones sobre el original:
 ## - Aplica a los tres personajes (Sonic, Tails y Knuckles), Super Formas,
@@ -22,6 +23,8 @@ const OBJECT_NAME := "Quicksand"
 class Sands:
 	extends RefCounted
 	var rects: Array[Rect2i] = []
+	## instance_id de Player -> true mientras mantiene pulsado salto tras sonar.
+	var jump_latched := {}
 
 
 var sands: Sands
@@ -80,6 +83,12 @@ func draw_range_x() -> Vector2i:
 	return Vector2i(x + C.QUICKSAND_BOX.position.x, x + C.QUICKSAND_BOX.end.x)
 
 
+func reset_spawn() -> void:
+	super.reset_spawn()
+	if _leader:
+		sands.jump_latched.clear()
+
+
 func step(level: Node) -> void:
 	if not _leader:
 		return
@@ -89,12 +98,16 @@ func step(level: Node) -> void:
 
 
 func _step_player(level: Level, p: Player) -> void:
+	var pid := p.get_instance_id()
+	if not (p.last_input.jump_held or p.last_input.jump_pressed):
+		sands.jump_latched.erase(pid)
 	if p.dead or p.hurt or p.drowning or level.is_captured(p):
+		sands.jump_latched.erase(pid)
 		return
 	if not touches_sand(p):
 		return
 	_apply_fall_brake(p)
-	_try_sand_jump(level, p)
+	_try_sand_jump(level, p, pid)
 
 
 ## A1 #1507 / A2 #1331: si vy > 3 px/tick, resta 0,3 px/tick.
@@ -104,9 +117,10 @@ func _apply_fall_brake(p: Player) -> void:
 
 
 ## A1 #1506 / A2 #1330: botón de salto dentro de la arena -> vy = -4 px/tick
-## y `Sound_Jump`, respetando la guarda `M != 20` (no corta el vuelo de Tails).
+## y sonido `jump` (una vez por pulsación), respetando la guarda `M != 20` (no
+## corta el vuelo de Tails).
 ## A1 #789-#790 / A2 #612-#613: impide iniciar vuelo o planeo dentro de la arena.
-func _try_sand_jump(level: Level, p: Player) -> void:
+func _try_sand_jump(level: Level, p: Player, pid: int) -> void:
 	var pose := p.character.pose()
 	if pose == CharacterMoves.Pose.FLY or pose == CharacterMoves.Pose.FLY_TIRED:
 		return
@@ -130,7 +144,10 @@ func _try_sand_jump(level: Level, p: Player) -> void:
 	p.rolljumping = false
 	p.spring_launched = false
 	p.ysp = -C.QUICKSAND_JUMP_SPEED
-	request_sound(level, SampleNames.JUMP)
+	var should_sound := p.last_input.jump_pressed or not sands.jump_latched.has(pid)
+	sands.jump_latched[pid] = true
+	if should_sound:
+		request_sound(level, C.SAND_OIL_JUMP_SOUND)
 
 
 func layout_ids() -> Array:

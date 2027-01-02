@@ -4213,7 +4213,7 @@ const OIL_POOL_MAX_FALL_SPEED := 256
 ## #281: salto dentro del aceite (vy = -5 px/tick si vy > -1 px/tick).
 const OIL_POOL_JUMP_SPEED := 5 * 256
 const OIL_POOL_JUMP_MIN_YSP := -256
-const OIL_POOL_JUMP_SOUND := "jump"
+const SAND_OIL_JUMP_SOUND := "jump"
 ## #282, #285, #288: ticks apoyado en llano antes de morir o entrar a la tubería.
 const OIL_POOL_SINK_TICKS := 30
 ## #286: al morir el jugador, las copias delanteras pasan a L1 (capa 1).

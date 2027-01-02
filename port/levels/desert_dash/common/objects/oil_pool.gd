@@ -21,6 +21,8 @@ class Pools:
 	var sink_ticks := {}
 	## true si algún jugador está muerto este tick (#286).
 	var any_dead := false
+	## instance_id de Player -> true mientras mantiene pulsado salto tras sonar.
+	var jump_latched := {}
 
 
 var pools: Pools
@@ -101,6 +103,7 @@ func reset_spawn() -> void:
 	if _leader:
 		pools.sink_ticks.clear()
 		pools.any_dead = false
+		pools.jump_latched.clear()
 
 
 func step(level: Node) -> void:
@@ -122,15 +125,18 @@ func step(level: Node) -> void:
 
 func _step_player(level: Level, p: Player) -> void:
 	var pid := p.get_instance_id()
+	if not (p.last_input.jump_held or p.last_input.jump_pressed):
+		pools.jump_latched.erase(pid)
 	if p.dead or p.hurt or p.drowning or level.is_captured(p):
 		pools.sink_ticks.erase(pid)
+		pools.jump_latched.erase(pid)
 		return
 	if not touches_oil(p):
 		pools.sink_ticks.erase(pid)
 		return
 	_apply_drag(p)
 	_apply_fall_cap(p)
-	_try_oil_jump(level, p)
+	_try_oil_jump(level, p, pid)
 	_update_sink(p, pid)
 
 
@@ -158,7 +164,7 @@ func _apply_fall_cap(p: Player) -> void:
 
 ## #281: botón de salto y vy > -1 px/tick -> vy = -5, bola, suelta suelo y 'jump'.
 ## También bloquea vuelo/planeo dentro del aceite (#789-#790 / A2 #612-#613).
-func _try_oil_jump(level: Level, p: Player) -> void:
+func _try_oil_jump(level: Level, p: Player, pid: int) -> void:
 	if p.control_locked or not (p.last_input.jump_held or p.last_input.jump_pressed):
 		return
 	if p.ysp <= C.OIL_POOL_JUMP_MIN_YSP:
@@ -181,7 +187,10 @@ func _try_oil_jump(level: Level, p: Player) -> void:
 	p.rolljumping = false
 	p.spring_launched = false
 	p.ysp = -C.OIL_POOL_JUMP_SPEED
-	request_sound(level, C.OIL_POOL_JUMP_SOUND)
+	var should_sound := p.last_input.jump_pressed or not pools.jump_latched.has(pid)
+	pools.jump_latched[pid] = true
+	if should_sound:
+		request_sound(level, C.SAND_OIL_JUMP_SOUND)
 
 
 ## #282-#285: hundimiento al pisar llano dentro del aceite; > 30 ticks fuera de

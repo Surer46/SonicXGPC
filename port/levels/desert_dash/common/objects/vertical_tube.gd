@@ -289,6 +289,9 @@ func _step_rider(_level: Level, r: Rider) -> void:
 			_finish_rider(r)
 		return
 	var tube := r.pipe
+	p.x_sub = tube.entry_x << C.SUBPIXEL_SHIFT
+	p.xsp = 0
+	p.sync_position()
 	var hit_exit := false
 	if tube.upward:
 		hit_exit = LevelTriggers.player_box(p).intersects(tube.exit_rect)
@@ -301,7 +304,6 @@ func _step_rider(_level: Level, r: Rider) -> void:
 	p.grounded = false
 	p.rolling = true
 	p.set_roll_radii()
-	p.xsp = 0
 	p.gsp = 0
 	p.ysp = -C.VERTICAL_TUBE_SPEED_UP if tube.upward else C.VERTICAL_TUBE_SPEED_DOWN
 
