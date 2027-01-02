@@ -39,7 +39,11 @@ static func _value(blits: Array[Dictionary], id: String) -> int:
 		return a["rect"].position.x < b["rect"].position.x)
 	var text := ""
 	for blit in found:
-		text += str(files.find(blit["tex"].resource_path.get_file()))
+		var file: String = (blit["tex"] as Texture2D).resource_path.get_file()
+		if file.begins_with("big_"):
+			text += file.trim_prefix("big_").trim_suffix(".png")
+		else:
+			text += str(files.find(file))
 	return text.to_int() if text != "" else -1
 
 
@@ -84,11 +88,15 @@ func test_el_marcador_muestra_la_partida() -> Variant:
 	stage.run.time_left = 9
 	stage.run.combo.count = 1
 	blits = stage.hud.blits()
-	var low := [_value(blits, "clock"), _value(blits, "clock_zero"), _value(blits, "chain")]
+	var clock_count := 0
+	for blit in blits:
+		if blit["id"] == "clock":
+			clock_count += 1
+	var low := [_value(blits, "clock"), clock_count, _value(blits, "chain")]
 	_close(stage)
 	if shown != [37, 60, 105, 2480, 14, 5, -1]:
 		return "marcador: %s" % [shown]
-	if low != [9, 0, -1]:
+	if low != [9, 2, -1]:
 		return "reloj bajo 10 y sin cadena: %s" % [low]
 	return true
 

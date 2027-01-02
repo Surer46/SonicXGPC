@@ -33,19 +33,32 @@ const RIGHT_GROUP_X := 320
 ## Cifras de un contador: sus diez primeros cuadros.
 const DIGITS := 10
 const ORB_ICON_IMAGE := 907
-## 'Active 12' del frame: el orbe junto a la cuenta.
-const ORB_ICON_POS := Vector2(21, 44)
 const RING_ICON_IMAGE := 2305
-## El original tiene su contador de anillos oculto (B1 #298): va sobre los orbes.
-const RING_ICON_POS := Vector2(21, 22)
-const RINGS_CORNER := Vector2(60, 29)
 ## Transparencia de Fusion: 0 opaco, 128 invisible.
 const INVISIBLE := 128
 ## Rótulo de inicio (B1 #115-#119): entra pasado el tick 160 y sale pasado el 260.
 const START_IN_TICK := 160
 const START_OUT_TICK := 260
 const FADE_STEP := 8
+const NOTICE_PAD_X := 6
+const NOTICE_PAD_Y := 2
+const PLATE_STYLE := "placa"
+const DEFAULT_STYLE: StringName = &"demo"
+const _STYLES := {
+	&"demo": preload("res://levels/bonus_stages/hud/bonus_hud_demo.gd"),
+	&"classic": preload("res://levels/bonus_stages/hud/bonus_hud_classic.gd"),
+}
 
+@export var style: StringName = DEFAULT_STYLE:
+	set(value):
+		if value == style:
+			return
+		style = value
+		_drawn_state = []
+		if canvas != null:
+			canvas.queue_redraw()
+
+var character := _C.CHARACTER_SONIC
 var view_size := Vector2i.ZERO
 var canvas: Canvas
 
@@ -54,6 +67,9 @@ var _data: Dictionary
 var _digits: Array[Dictionary] = []
 ## Imágenes de los rótulos e iconos, por nombre de pieza.
 var _images: Dictionary = {}
+var _drawers: Dictionary = {}
+var _plate_spec: Dictionary = {}
+var _plate_cache: Dictionary = {}
 ## Transparencia del aviso de fuera (B1 #284-#290).
 var _off_course := INVISIBLE
 var _drawn_state: Array = []
@@ -65,16 +81,26 @@ func _init() -> void:
 
 
 ## 'data' es la sección 'hud'; 'image_of' da {texture, hotspot} de una imagen.
-## Carga aquí todo lo que se dibuja.
-func setup(run: BonusRun, data: Dictionary, image_of: Callable, p_view_size: Vector2i) -> void:
+## Carga aquí todo lo que se dibuja, para todos los estilos registrados.
+func setup(run: BonusRun, data: Dictionary, image_of: Callable, p_view_size: Vector2i,
+		p_character := _C.CHARACTER_SONIC) -> void:
 	_run = run
 	_data = data
+	character = p_character
 	_digits = digit_images(data, image_of)
 	for piece: String in ["Active 10", "Active 25", "Active 68", "Active 76",
 			"Active 78", "Active 81"]:
 		_images[piece] = image_of.call(int(data[piece]["images"][0]))
 	_images["orb_icon"] = image_of.call(ORB_ICON_IMAGE)
 	_images["ring_icon"] = image_of.call(RING_ICON_IMAGE)
+	var layouts := HudLayout.shared_default()
+	if layouts != null:
+		_plate_spec = layouts.style(PLATE_STYLE)
+	_drawers.clear()
+	for style_id: StringName in _STYLES:
+		var drawer: RefCounted = (_STYLES[style_id] as GDScript).new()
+		drawer.setup(_digits, _images, character, layouts, _plate_texture)
+		_drawers[style_id] = drawer
 	canvas = Canvas.new(blits)
 	add_child(canvas)
 	resize(p_view_size)
@@ -95,7 +121,9 @@ func step() -> void:
 
 ## Repinta solo si cambió algo de lo que se ve.
 func sync() -> void:
-	var state := [_run.blue_orbs, _run.rings, _run.score, _run.time_left,
+	var state := [style, character, UserSettings.is_classic_hud(),
+			TouchAvailability.should_show_controls(), view_size,
+			_run.blue_orbs, _run.rings, _run.score, _run.time_left,
 			_run.combo.link_chain(), _start_alpha(), _off_course, _time_over_alpha()]
 	if state != _drawn_state:
 		_drawn_state = state
@@ -105,25 +133,13 @@ func sync() -> void:
 func blits() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var safe := ScreenMode.safe_rect(view_size)
-	var left := Vector2(safe.position.x, 0)
-	add_image(out, "orb_icon", _images["orb_icon"], ORB_ICON_POS + left)
-	add_number(out, "orbs", _digits, _run.blue_orbs, _at("blueorbs"))
-	add_number(out, "quota", _digits, _run.quota, _at("finalmaskbonustime 2"))
-	add_image(out, "ring_icon", _images["ring_icon"], RING_ICON_POS + left)
-	add_number(out, "rings", _digits, _run.rings, RINGS_CORNER + left)
-	_add_label(out, "score_label", "Active 76")
-	add_number(out, "score", _digits, _run.score, _at("bonusscore"))
-	_add_label(out, "hourglass", "Active 68")
-	add_number(out, "clock", _digits, _run.time_left, _at("finalmaskmilli 2"))
-	if _run.time_left < _C.BONUS_CLOCK_PADDED_BELOW_S:
-		add_number(out, "clock_zero", _digits, 0, _at("finalmaskseconds 2"))
-	if _run.combo.link_chain() > 0:
-		_add_label(out, "chain_label", "Active 10")
-		add_number(out, "chain", _digits, _run.combo.link_chain(), _at("linkchain"))
-	_add_label(out, "start", "Active 25", _start_alpha())
-	_add_label(out, "off_course", "Active 78",
-			float(INVISIBLE - _off_course) / INVISIBLE)
-	_add_label(out, "time_over", "Active 81", _time_over_alpha())
+	var drawer: RefCounted = _drawers.get(style, _drawers[DEFAULT_STYLE])
+	drawer.draw(out, _run, view_size, safe, _at, character)
+	var with_plates: bool = drawer.wants_notice_plates()
+	_add_notice(out, "start", "Active 25", _start_alpha(), with_plates)
+	_add_notice(out, "off_course", "Active 78",
+			float(INVISIBLE - _off_course) / INVISIBLE, with_plates)
+	_add_notice(out, "time_over", "Active 81", _time_over_alpha(), with_plates)
 	return out
 
 
@@ -182,8 +198,38 @@ func _at(object_name: String) -> Vector2:
 	return at
 
 
-func _add_label(out: Array[Dictionary], id: String, object_name: String, alpha := 1.0) -> void:
-	add_image(out, id, _images[object_name], _at(object_name), alpha)
+func _add_notice(out: Array[Dictionary], id: String, object_name: String,
+		alpha := 1.0, with_plate := false) -> void:
+	if alpha <= 0.0:
+		return
+	var image: Dictionary = _images[object_name]
+	var tex: Texture2D = image["texture"]
+	var at := _at(object_name)
+	var rect := Rect2(at - image["hotspot"], tex.get_size())
+	if with_plate and not _plate_spec.is_empty():
+		var px := floori(rect.position.x) - NOTICE_PAD_X
+		var py := floori(rect.position.y) - NOTICE_PAD_Y
+		var pw := ceili(rect.size.x) + NOTICE_PAD_X * 2
+		var ph := ceili(rect.size.y) + NOTICE_PAD_Y * 2
+		var plate_rect := Rect2i(px, py, pw, ph)
+		out.append({
+			"id": id + "_plate",
+			"tex": _plate_texture(plate_rect),
+			"rect": Rect2(plate_rect),
+			"mod": Color(1, 1, 1, alpha),
+		})
+	add_image(out, id, image, at, alpha)
+
+
+func _plate_texture(area: Rect2i) -> Texture2D:
+	if _plate_spec.is_empty():
+		return null
+	var key := "%d:%d:%d" % [area.size.x, area.size.y, posmod(area.position.x + area.position.y, 2)]
+	if _plate_cache.has(key):
+		return _plate_cache[key]
+	var tex := ImageTexture.create_from_image(HudPlate.compose(area, _plate_spec))
+	_plate_cache[key] = tex
+	return tex
 
 
 func _start_alpha() -> float:
