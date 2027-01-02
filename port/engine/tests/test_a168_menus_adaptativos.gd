@@ -220,11 +220,11 @@ func test_b_options_y_editores() -> Variant:
 			var error := ""
 			var options := OptionsScreen.new()
 			options.setup(view, mobile, s, CONFIG)
-			for tab in 3:
+			for tab in 4:
 				error += _background_error("options", options.background(), width)
 				error += _check("options pestaña %d" % tab, options.all_visible_text_rects(), width)
 				options._switch_tab(1)
-			options.selected_tab = 1
+			options.selected_tab = options.visible_tab_ids().find("controls")
 			options.rebuild_tabs()
 			error += _check("options táctil", options.all_visible_text_rects(), width)
 			options.free()

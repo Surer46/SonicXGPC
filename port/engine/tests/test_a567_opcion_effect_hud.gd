@@ -51,17 +51,17 @@ static func _ids(rows: Array) -> Array[String]:
 	return out
 
 
-## Las listas de VIDEO de todos los menús: Options, sus filas táctiles, la
+## Las listas de HUD de todos los menús: Options, sus filas táctiles, la
 ## pausa táctil (in_game) y la pausa clásica.
-static func _video_lists(mobile: bool) -> Dictionary:
+static func _hud_lists(mobile: bool) -> Dictionary:
 	var s := UserSettings.active()
 	var out := {}
 	for in_game: bool in [false, true]:
 		var rows: Array[Dictionary] = []
-		rows.assign(OptionRows.build_tabs(mobile, mobile, false, s, in_game)[0]["rows"])
+		rows.assign(OptionRows.build_tabs(mobile, mobile, false, s, in_game)[1]["rows"])
 		var tag := "pausa" if in_game else "options"
 		out[tag] = _ids(rows)
-		out[tag + " táctil"] = _ids(OptionRows.build_touch_rows("video", rows, s))
+		out[tag + " táctil"] = _ids(OptionRows.build_touch_rows("hud", rows, s))
 	out["pausa clásica"] = _ids(OptionRows.build_pause_rows(mobile, false, s))
 	return out
 
@@ -72,23 +72,24 @@ func test_orden_de_filas_y_position_solo_con_compact() -> Variant:
 		var state := _isolate(mobile)
 		for style: int in [STYLE.CLASSIC, STYLE.COMPACT, STYLE.NO_HUD]:
 			UserSettings.active().effect_hud_style = style as UserSettings.EffectHudStyle
-			var lists := _video_lists(mobile)
+			var lists := _hud_lists(mobile)
 			for menu: String in lists:
 				var ids: Array[String] = lists[menu]
-				var at := ids.find("hud_style")
+				var anchor := OptionRows.ROW_GLOBAL_HUD if menu == "pausa clásica" else "hud_style"
+				var at := ids.find(anchor)
 				var compact: bool = style == STYLE.COMPACT
 				if at < 0 or ids.find(ROW) != at + 1 or ids.has(SUB) != compact \
 						or (compact and ids.find(SUB) != at + 2):
 					error = "%s, estilo %d: %s" % [menu, style, ids]
 		var tab: Array[Dictionary] = []
-		tab.assign(OptionRows.build_tabs(mobile, mobile, false, UserSettings.active())[0]["rows"])
-		for row: Dictionary in OptionRows.build_touch_rows("video", tab, UserSettings.active()):
+		tab.assign(OptionRows.build_tabs(mobile, mobile, false, UserSettings.active())[1]["rows"])
+		for row: Dictionary in OptionRows.build_touch_rows("hud", tab, UserSettings.active()):
 			if str(row["id"]) == SUB:
 				error = "NO HUD con POSITION"
 		UserSettings.active().effect_hud_style = STYLE.COMPACT
-		tab.assign(OptionRows.build_tabs(mobile, mobile, false, UserSettings.active())[0]["rows"])
+		tab.assign(OptionRows.build_tabs(mobile, mobile, false, UserSettings.active())[1]["rows"])
 		var sub_rows := 0
-		for row: Dictionary in OptionRows.build_touch_rows("video", tab, UserSettings.active()):
+		for row: Dictionary in OptionRows.build_touch_rows("hud", tab, UserSettings.active()):
 			if str(row["id"]) == SUB:
 				sub_rows += 1
 				if not bool(row["sub"]) or str(row["label"]) != "POSITION":
@@ -184,7 +185,7 @@ func test_con_un_personaje_sale_sin_hud_style() -> Variant:
 		UserSettings.playable_character_count = 1
 		for style: int in [STYLE.CLASSIC, STYLE.COMPACT]:
 			UserSettings.active().effect_hud_style = style as UserSettings.EffectHudStyle
-			var lists := _video_lists(mobile)
+			var lists := _hud_lists(mobile)
 			for menu: String in lists:
 				var ids: Array[String] = lists[menu]
 				if ids.has("hud_style") or not ids.has(ROW) or ids.has(SUB) != (style == STYLE.COMPACT):
@@ -209,6 +210,8 @@ static func test_options_reconstruye_la_lista() -> Variant:
 		opt.auto_step = false
 		opt.auto_change_scene = false
 		opt.setup(Vector2i(320, 240), mobile, s, TEST_CONFIG)
+		opt.selected_tab = opt.visible_tab_ids().find("hud")
+		opt.rebuild_tabs()
 		var view := opt.touch_view()
 		var row := -1
 		var scrolled := 0.0
@@ -218,7 +221,7 @@ static func test_options_reconstruye_la_lista() -> Variant:
 			if scrolled <= 0.0:
 				error = "táctil sin desplazamiento que conservar"
 		else:
-			var rows := _video_lists(false)["options"] as Array[String]
+			var rows := _hud_lists(false)["options"] as Array[String]
 			row = rows.find(ROW)
 			opt.selected_row = row
 			opt.focus_in_tabs = false
@@ -259,6 +262,7 @@ static func test_pausa_reconstruye_la_lista() -> Variant:
 		var scrolled := 0.0
 		if mobile:
 			panel = PAUSE_HELPERS._open_touch_options(menu)
+			panel.touch_view().tab_selected.emit(panel.visible_tab_ids().find("hud"))
 			view = panel.touch_view()
 			view.set_cursor(ROW)
 			scrolled = view.scroll_position()
@@ -326,13 +330,16 @@ func test_cabe_en_las_dos_vistas() -> Variant:
 			opt.auto_step = false
 			opt.auto_change_scene = false
 			opt.setup(view, mobile, s, TEST_CONFIG)
-			var rects := opt.all_visible_text_rects()
-			for i in rects.size():
-				if not Rect2(Vector2.ZERO, Vector2(view)).encloses(rects[i]):
-					error = "%s móvil=%s: fuera %s" % [view, mobile, rects[i]]
-				for j in range(i + 1, rects.size()):
-					if rects[i].intersects(rects[j]):
-						error = "%s móvil=%s: %s pisa %s" % [view, mobile, rects[i], rects[j]]
+			for tab_i in 2:
+				opt.selected_tab = tab_i
+				opt.rebuild_tabs()
+				var rects := opt.all_visible_text_rects()
+				for i in rects.size():
+					if not Rect2(Vector2.ZERO, Vector2(view)).encloses(rects[i]):
+						error = "%s móvil=%s tab=%d: fuera %s" % [view, mobile, tab_i, rects[i]]
+					for j in range(i + 1, rects.size()):
+						if rects[i].intersects(rects[j]):
+							error = "%s móvil=%s tab=%d: %s pisa %s" % [view, mobile, tab_i, rects[i], rects[j]]
 			opt.free()
 			_restore(state)
 	return true if error == "" else error

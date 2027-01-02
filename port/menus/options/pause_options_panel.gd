@@ -386,7 +386,12 @@ func _rebuild() -> void:
 		page = Page.CONTROLS if _current_tab_id() == "controls" else Page.GENERAL
 		selected_row = 0
 	elif not _touch_mode and want_touch and page == Page.CONTROLS:
-		selected_tab = 1
+		var preview := OptionRows.build_tabs(_mobile, _has_touch(), false, _settings, true)
+		selected_tab = 0
+		for i in preview.size():
+			if str(preview[i]["id"]) == "controls":
+				selected_tab = i
+				break
 
 	_capture.cancel()
 	_classic.clear_rows()
@@ -651,7 +656,12 @@ func _change(id: String, delta: int, confirm: bool) -> bool:
 	if id == OptionRows.ROW_INTERFACE:
 		# La fila está en VIDEO: ahí se queda la vista táctil.
 		selected_tab = 0
-	elif id in [OptionRows.ROW_FPS_COUNTER, OptionRows.ROW_EFFECT_HUD]:
+	elif id in [
+			OptionRows.ROW_FPS_COUNTER,
+			OptionRows.ROW_EFFECT_HUD,
+			OptionRows.ROW_GLOBAL_HUD,
+			OptionRows.ROW_HUD_LEVELS,
+	]:
 		_rebuild_rows()
 	_on_settings_changed()
 	if id == "screen_size":

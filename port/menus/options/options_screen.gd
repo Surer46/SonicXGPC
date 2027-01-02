@@ -817,6 +817,10 @@ func _activate_selected() -> bool:
 			MenuAudio.accept()
 			_open_editor(LayoutEditor.Mode.FPS)
 			return true
+		"move_hud":
+			MenuAudio.accept()
+			_open_editor(LayoutEditor.Mode.HUD)
+			return true
 		"back":
 			MenuAudio.back()
 			_go_back()
@@ -835,8 +839,13 @@ func _cycle_option(row_id: String, delta: int, confirm := false) -> bool:
 	if row_id == OptionRows.ROW_INTERFACE:
 		rebuild_tabs()
 		_select_interface_row()
-	elif row_id in [OptionRows.ROW_FPS_COUNTER, OptionRows.ROW_EFFECT_HUD]:
-		# POSITION entra o sale; la fila elegida, encima de ella, no se mueve.
+	elif row_id in [
+			OptionRows.ROW_FPS_COUNTER,
+			OptionRows.ROW_EFFECT_HUD,
+			OptionRows.ROW_GLOBAL_HUD,
+			OptionRows.ROW_HUD_LEVELS,
+	]:
+		# POSITION o HUD STYLE entran o salen; la fila elegida no se mueve.
 		rebuild_tabs()
 	else:
 		_refresh_values_and_selection()

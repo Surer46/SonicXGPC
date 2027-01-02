@@ -81,11 +81,11 @@ static func _current(opt: OptionsScreen) -> String:
 
 ## Toque en móvil y clic en PC: en PC un toque haría aparecer los controles táctiles.
 static func _open_engine(opt: OptionsScreen) -> void:
-	var pos := opt.tab_bar().tab_rect(3).get_center()
+	var pos := opt.tab_bar().tab_rect(4).get_center()
 	if TouchAvailability.force_mobile:
 		# Vista táctil (A217): la pestaña es una placa.
-		opt.handle_input(_tap(opt.touch_view().tab_rect(3).get_center()))
-		opt.handle_input(_tap(opt.touch_view().tab_rect(3).get_center(), false))
+		opt.handle_input(_tap(opt.touch_view().tab_rect(4).get_center()))
+		opt.handle_input(_tap(opt.touch_view().tab_rect(4).get_center(), false))
 		return
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
@@ -100,7 +100,7 @@ func test_pestana_es_la_ultima_en_pc_y_movil() -> Variant:
 	for mobile: bool in [false, true]:
 		var opt := _make(Vector2i(427, 240), mobile)
 		var ids := opt.visible_tab_ids()
-		if ids != ["video", "controls", "game", "engine"]:
+		if ids != ["video", "hud", "controls", "game", "engine"]:
 			err = "mobile=%s: pestañas %s" % [str(mobile), str(ids)]
 		opt.free()
 	_restore(st)
@@ -180,8 +180,8 @@ func test_recorrido_en_los_dos_sentidos_sin_cursor_suelto() -> Variant:
 
 	for step: int in [1, -1]:
 		var button := JOY_BUTTON_RIGHT_SHOULDER if step > 0 else JOY_BUTTON_LEFT_SHOULDER
-		for i in 8:
-			var expected := posmod(opt.selected_tab + step, 4)
+		for i in 10:
+			var expected := posmod(opt.selected_tab + step, 5)
 			opt.handle_input(_joy(button))
 			if opt.selected_tab != expected:
 				err = "hombro %d: pestaña %d, esperada %d" % [step, opt.selected_tab, expected]
@@ -193,7 +193,7 @@ func test_recorrido_en_los_dos_sentidos_sin_cursor_suelto() -> Variant:
 	if not opt.focus_in_tabs:
 		err = "tras pasar por ENGINE el cursor no está en las pestañas"
 	for code: Key in [KEY_RIGHT, KEY_LEFT]:
-		for i in 4:
+		for i in 5:
 			var before := opt.selected_tab
 			opt.handle_input(_key(code))
 			if opt.selected_tab == before:

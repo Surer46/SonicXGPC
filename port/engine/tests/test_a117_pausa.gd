@@ -323,12 +323,12 @@ func test_options_en_pausa_en_vivo_y_volumen_sin_vuelta() -> Variant:
 	menu.open()
 	_choose(menu, "options")
 	var panel: PauseOptionsPanel = menu.options_panel()
-	var want := ["fullscreen", "scaling", "scanlines", "fps_counter", "effect_hud_style",
-			"animation", "camera", "music_volume", "sfx_volume", "controls"]
+	var want := ["fullscreen", "scaling", "scanlines", "fps_counter", "global_hud_style",
+			"effect_hud_style", "animation", "camera", "music_volume", "sfx_volume", "controls"]
 	if panel == null or panel.row_ids() != Array(want, TYPE_STRING, &"", null) or panel.has_tabs():
 		err = "GENERAL sin táctil (sin BACK ni pestañas): %s" % ("null" if panel == null else str(panel.row_ids()))
 	if err == "":
-		for i in 7:
+		for i in 8:
 			menu.handle_input(_key(KEY_DOWN))
 		menu.handle_input(_key(KEY_RIGHT))
 		if s.music_volume != 10:
@@ -438,7 +438,7 @@ func test_editores_desde_la_pausa_y_pausa_fija() -> Variant:
 	menu.touch_view().advance(1.0)
 	var panel: PauseOptionsPanel = menu.options_panel()
 	var tv := panel.touch_view()
-	var ctrl_tab := tv.tab_rect(1).get_center()
+	var ctrl_tab := tv.tab_rect(2).get_center()
 	menu.handle_input(_touch(ctrl_tab))
 	menu.handle_input(_touch(ctrl_tab, false))
 	tv.advance(1.0)

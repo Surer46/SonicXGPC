@@ -205,6 +205,7 @@ func test_fila_en_opciones_y_no_en_pausa_y_cabe() -> Variant:
 		opt.setup(view, false, s, TEST_CONFIG)
 		opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
 		opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
+		opt.handle_input(_joy(JOY_BUTTON_RIGHT_SHOULDER))
 		var rows := opt.visible_row_ids()
 		var bg_idx := rows.find("background_style")
 		var sp_idx := rows.find("sprite_style")
@@ -229,7 +230,7 @@ func test_fila_en_opciones_y_no_en_pausa_y_cabe() -> Variant:
 
 	# Sin background_style (p. ej. no jugable), va tras camera.
 	var tabs := OptionRows.build_tabs(false, false, true, s, false)
-	var game_rows: Array = tabs[2]["rows"]
+	var game_rows: Array = tabs[3]["rows"]
 	var ids: Array[String] = []
 	for r: Dictionary in game_rows:
 		ids.append(str(r["id"]))
@@ -244,7 +245,7 @@ func test_fila_en_opciones_y_no_en_pausa_y_cabe() -> Variant:
 	opt_t.auto_step = false
 	opt_t.auto_change_scene = false
 	opt_t.setup(WIDE, true, s, TEST_CONFIG)
-	opt_t._on_touch_tab(2)
+	opt_t._on_touch_tab(3)
 	var t_rows := opt_t.visible_row_ids()
 	if t_rows.find("sprite_style") != t_rows.find("background_style") + 1:
 		err += "táctil GAME sin sprite_style tras background_style: %s; " % str(t_rows)
